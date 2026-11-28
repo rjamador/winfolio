@@ -19,8 +19,11 @@ const ReactQueryDevtools = import.meta.env.DEV
 
 /** Desktop + first-visit boot splash. */
 function Shell() {
-  // Tests bypass the boot splash; real visits always show it.
-  const [booting, setBooting] = useState(() => import.meta.env.MODE !== 'test')
+  const { pathname } = useLocation()
+  // Show the nostalgic boot on the home page. Direct links open the content immediately.
+  const [booting, setBooting] = useState(
+    () => import.meta.env.MODE !== 'test' && parseRoute(pathname).section === null,
+  )
 
   return (
     <WindowManagerProvider>

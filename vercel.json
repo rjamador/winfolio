@@ -1,19 +1,13 @@
 {
   "cleanUrls": true,
-  "rewrites": [
-    {
-      "source": "/es/:path*",
-      "destination": "/es/_app"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/_app"
-    }
-  ],
   "headers": [
     {
       "source": "/(.*)\\.(woff2|woff|png|ico)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/social/:path*",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
     }
   ]
 }

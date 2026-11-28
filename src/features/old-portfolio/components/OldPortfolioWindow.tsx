@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Button95, ExternalLink, PixelIcon } from '@/components/win95'
 import { useT } from '@/i18n'
-
-const SITE_URL = 'https://ramador.vercel.app/'
+import { OLD_PORTFOLIO_URL } from '@/lib/config'
 
 /**
  * A faux Win95 web browser that embeds the previous portfolio.
@@ -31,7 +30,7 @@ export function OldPortfolioWindow() {
         </Button95>
         <div className="bevel-sunken flex min-w-0 flex-1 items-center gap-1 bg-w95-light px-1 py-0.5">
           <PixelIcon name="globe" />
-          <span className="truncate text-w95-text">{SITE_URL}</span>
+          <span className="truncate text-w95-text">{OLD_PORTFOLIO_URL}</span>
         </div>
       </div>
 
@@ -48,14 +47,14 @@ export function OldPortfolioWindow() {
         <iframe
           key={reloadKey}
           title={t('oldPortfolio.frameTitle')}
-          src={SITE_URL}
+          src={OLD_PORTFOLIO_URL}
           onLoad={() => setLoading(false)}
           sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
           className="h-full w-full"
         />
       </div>
 
-      <ExternalLink href={SITE_URL} className="self-start">
+      <ExternalLink href={OLD_PORTFOLIO_URL} className="self-start">
         {t('oldPortfolio.openExternal')}
       </ExternalLink>
     </div>

@@ -1,18 +1,18 @@
+import { PROJECT_PAGES, projectPage, projectSource } from './features/projects/api/catalog.ts'
 import { type MessageKey, messages } from './i18n/messages.ts'
+import { PROFILE_LINKS, SITE_URL } from './lib/config.ts'
 import type { Locale } from './providers/settings.ts'
 import { LOCALES, parseRoute, pathForLocale } from './routes/paths.ts'
 
-export const SITE_URL = 'https://www.ramador.dev'
 const PERSON = 'Roberto Amador'
-const IMAGE = `${SITE_URL}/apple-touch-icon-256x256.png`
 const ogLocales = { en: 'en_US', es: 'es_NI' }
 
 const home = {
   path: '/',
-  title: { en: 'Portfolio', es: 'Portafolio' },
+  title: { en: 'Full-Stack Developer in Managua', es: 'Desarrollador full stack en Managua' },
   description: {
-    en: 'Roberto Amador is a systems engineer and full-stack developer. Explore his projects, technologies, and experience in a Windows 95–styled portfolio.',
-    es: 'Roberto Amador es ingeniero de sistemas y desarrollador full stack. Explora sus proyectos, tecnologías y experiencia en un portafolio al estilo de Windows 95.',
+    en: 'Roberto Amador is a systems engineer and full-stack developer in Managua, Nicaragua. Explore his React, Go, and Bun work, open-source projects, and résumé.',
+    es: 'Roberto Amador es ingeniero de sistemas y desarrollador full stack en Managua, Nicaragua. Conocé su trabajo con React, Go y Bun y consultá su currículo.',
   },
 }
 
@@ -71,22 +71,55 @@ const sections: {
   },
 ]
 
-export const indexablePaths = [home.path, ...sections.map(({ path }) => path)]
+export const indexablePaths = [
+  home.path,
+  ...sections.map(({ path }) => path),
+  ...PROJECT_PAGES.map(({ id }) => `/projects/${id}`),
+]
 
 export function seoFor(pathname: string) {
   const { locale } = parseRoute(pathname)
   const path = pathForLocale(pathname, 'en').replace(/\/+$/, '') || '/'
   const section = sections.find((entry) => entry.path === path)
+  const projectId = path.match(/^\/projects\/([^/]+)$/)?.[1]
+  const project = projectId ? projectPage(projectId) : undefined
   const copy = messages[locale]
-  const pageTitle = section ? copy[section.label] : home.title[locale]
-  const canonical = section || path === '/' ? SITE_URL + pathForLocale(path, locale) : null
+  const isProfile = path === '/' || path === '/about'
+  const isPublic = section || project || path === '/'
+  const canonical = isPublic ? SITE_URL + pathForLocale(path, locale) : null
+  const utilityTitle =
+    path === '/settings'
+      ? copy['section.settings']
+      : path === '/recycle-bin'
+        ? copy['section.recycle-bin']
+        : copy['notFound.title']
+  const pageTitle =
+    project?.id ??
+    (section ? copy[section.label] : path === '/' ? home.title[locale] : utilityTitle)
+  const breadcrumbs = [
+    { label: locale === 'es' ? 'Inicio' : 'Home', href: pathForLocale('/', locale) },
+  ]
+  if (project) {
+    breadcrumbs.push({ label: copy['section.projects'], href: pathForLocale('/projects', locale) })
+  }
+  if (canonical && path !== '/')
+    breadcrumbs.push({ label: pageTitle, href: pathForLocale(path, locale) })
 
   return {
+    path,
     locale,
-    title: `${PERSON} — ${pageTitle}`,
-    description: (section ?? home).description[locale],
+    pageTitle,
+    title: project
+      ? `${pageTitle} — ${locale === 'es' ? 'Proyecto de' : 'Project by'} ${PERSON}`
+      : `${PERSON} — ${pageTitle}`,
+    description: canonical
+      ? (project ?? section ?? home).description[locale]
+      : copy['notFound.message'],
     canonical,
     alternates: canonical ? languageAlternates(path) : [],
+    breadcrumbs,
+    isProfile,
+    project,
   }
 }
 
@@ -107,7 +140,8 @@ export function escapeHtml(value: string): string {
 }
 
 export function seoHead(pathname: string): string {
-  const { locale, title, description, canonical, alternates } = seoFor(pathname)
+  const { locale, title, description, canonical, alternates, breadcrumbs, isProfile, project } =
+    seoFor(pathname)
   const tag = 'data-winfolio-seo'
   const meta = (key: string, content: string, attr = 'name') =>
     `<meta ${tag} ${attr}="${key}" content="${escapeHtml(content)}" />`
@@ -120,10 +154,15 @@ export function seoHead(pathname: string): string {
 
   const og = (key: string, value: string) => meta(`og:${key}`, value, 'property')
   const otherLocale = locale === 'en' ? 'es' : 'en'
+  const image = `${SITE_URL}/social/portfolio-${locale}.jpg`
   const imageAlt =
-    locale === 'es' ? 'Icono de Winfolio 95 en pixel art' : 'Winfolio 95 pixel-art icon'
+    locale === 'es'
+      ? 'Roberto Amador, desarrollador full stack en Managua. Portafolio Winfolio.'
+      : 'Roberto Amador, full-stack developer in Managua. Winfolio portfolio.'
   const personId = `${SITE_URL}/#person`
   const siteId = `${SITE_URL}/#website`
+  const sourceId = project ? `${canonical}#source` : null
+  const breadcrumbId = breadcrumbs.length > 1 ? `${canonical}#breadcrumbs` : null
   const structuredData = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -133,21 +172,21 @@ export function seoHead(pathname: string): string {
         name: PERSON,
         jobTitle: messages[locale]['about.role'],
         url: `${SITE_URL}/`,
-        sameAs: [
-          'https://github.com/rjamador',
-          'https://www.linkedin.com/in/roberto-amador-1590a629b/',
-        ],
+        description: messages[locale]['about.tagline'],
+        knowsLanguage: LOCALES,
+        sameAs: PROFILE_LINKS.map(({ href }) => href),
       },
       {
         '@type': 'WebSite',
         '@id': siteId,
         url: `${SITE_URL}/`,
-        name: 'Winfolio 95',
+        name: PERSON,
+        alternateName: 'Winfolio',
         inLanguage: LOCALES,
         publisher: { '@id': personId },
       },
       {
-        '@type': 'WebPage',
+        '@type': isProfile ? 'ProfilePage' : 'WebPage',
         '@id': `${canonical}#webpage`,
         url: canonical,
         name: title,
@@ -155,7 +194,35 @@ export function seoHead(pathname: string): string {
         inLanguage: locale,
         isPartOf: { '@id': siteId },
         about: { '@id': personId },
+        mainEntity: sourceId ? { '@id': sourceId } : isProfile ? { '@id': personId } : undefined,
+        breadcrumb: breadcrumbId ? { '@id': breadcrumbId } : undefined,
       },
+      ...(project
+        ? [
+            {
+              '@type': 'SoftwareSourceCode',
+              '@id': sourceId,
+              name: project.id,
+              description,
+              codeRepository: projectSource(project.id),
+              programmingLanguage: project.tech[0],
+            },
+          ]
+        : []),
+      ...(breadcrumbId
+        ? [
+            {
+              '@type': 'BreadcrumbList',
+              '@id': breadcrumbId,
+              itemListElement: breadcrumbs.map(({ label, href }, position) => ({
+                '@type': 'ListItem',
+                position: position + 1,
+                name: label,
+                item: SITE_URL + href,
+              })),
+            },
+          ]
+        : []),
     ],
   }
 
@@ -167,20 +234,21 @@ export function seoHead(pathname: string): string {
         `<link ${tag} rel="alternate" hreflang="${lang}" href="${escapeHtml(href)}" />`,
     ),
     og('type', 'website'),
-    og('site_name', 'Winfolio 95'),
+    og('site_name', 'Winfolio'),
     og('title', title),
     og('description', description),
     og('url', canonical),
     og('locale', ogLocales[locale]),
     og('locale:alternate', ogLocales[otherLocale]),
-    og('image', IMAGE),
-    og('image:width', '256'),
-    og('image:height', '256'),
+    og('image', image),
+    og('image:type', 'image/jpeg'),
+    og('image:width', '1200'),
+    og('image:height', '630'),
     og('image:alt', imageAlt),
-    meta('twitter:card', 'summary'),
+    meta('twitter:card', 'summary_large_image'),
     meta('twitter:title', title),
     meta('twitter:description', description),
-    meta('twitter:image', IMAGE),
+    meta('twitter:image', image),
     meta('twitter:image:alt', imageAlt),
     `<script ${tag} type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, '\\u003c')}</script>`,
   ].join('\n  ')

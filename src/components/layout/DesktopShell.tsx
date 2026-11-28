@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { DateTimeDialog } from '@/components/layout/DateTimeDialog'
 import { DesktopContextMenu } from '@/components/layout/DesktopContextMenu'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
@@ -26,8 +26,9 @@ import { useT } from '@/i18n'
 import type { MessageKey } from '@/i18n/messages'
 import { playSound } from '@/lib/sounds'
 import { useWindowManager, type WindowState } from '@/providers/windowManager'
-import { parseRoute } from '@/routes/paths'
+import { parseRoute, pathForLocale } from '@/routes/paths'
 import { useLocalizedNavigate } from '@/routes/useLocalizedNavigate'
+import { seoFor } from '@/seo'
 
 // Feature window bodies are lazy-loaded so each ships as its own chunk.
 const AboutWindow = lazy(() => import('@/features/about').then((m) => ({ default: m.AboutWindow })))
@@ -282,6 +283,8 @@ export function DesktopShell() {
   const startButtonRef = useRef<HTMLButtonElement>(null)
 
   const currentRoute = parseRoute(location.pathname)
+  const otherLocale = currentRoute.locale === 'en' ? 'es' : 'en'
+  const readingUrl = seoFor(location.pathname).canonical ? `${location.pathname}?view=read` : null
 
   // Stable actions + a ref to the latest windows, so effects can depend on just
   // these functions instead of the whole `wm` object (which changes identity on
@@ -717,7 +720,25 @@ export function DesktopShell() {
         startButtonRef={startButtonRef}
         startLabel={t('taskbar.start')}
         startIcon={<PixelIcon name="grid" />}
-        tray={isDesktop ? <SystemTray /> : undefined}
+        tray={
+          <>
+            {readingUrl && (
+              <a className="bevel-raised focus-ring px-1 text-w95" href={readingUrl}>
+                {currentRoute.locale === 'es' ? 'Texto' : 'Text'}
+              </a>
+            )}
+            <Link
+              className="bevel-raised focus-ring px-1 text-w95"
+              to={pathForLocale(location.pathname, otherLocale) + location.search + location.hash}
+              hrefLang={otherLocale}
+              lang={otherLocale}
+              aria-label={otherLocale === 'es' ? 'Español' : 'English'}
+            >
+              {otherLocale.toUpperCase()}
+            </Link>
+            {isDesktop && <SystemTray />}
+          </>
+        }
         clock={clock}
         onClockActivate={isDesktop ? () => setDateTimeOpen(true) : undefined}
         clockLabel={t('datetime.title')}

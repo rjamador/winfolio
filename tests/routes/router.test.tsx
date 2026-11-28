@@ -77,9 +77,13 @@ describe('routing', () => {
     const router = renderApp(['/es/projects/old-portfolio'])
     const back = await screen.findByRole('button', { name: '← Atrás' })
     expect(document.documentElement.lang).toBe('es')
-    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
-      'content',
-      'noindex, follow',
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://www.ramador.dev/es/projects/old-portfolio',
+    )
+    expect(screen.getByRole('link', { name: 'Texto' })).toHaveAttribute(
+      'href',
+      '/es/projects/old-portfolio?view=read',
     )
 
     await user.click(back)

@@ -1,35 +1,33 @@
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
-import { messages } from '../src/i18n/messages.ts'
 import { LOCALES, pathForLocale } from '../src/routes/paths.ts'
 import { escapeHtml, indexablePaths, languageAlternates, seoFor, seoHead } from '../src/seo.ts'
+import { portfolioHtml } from './portfolio-html.ts'
 
 const headBlock = /<!-- winfolio:seo -->[\s\S]*?<!-- \/winfolio:seo -->/
+const utilityPaths = ['/settings', '/recycle-bin']
+const pages = LOCALES.flatMap((locale) =>
+  [...indexablePaths, ...utilityPaths].map((path) => pathForLocale(path, locale)),
+).map((pathname) => ({
+  pathname,
+  fileName: pathname.endsWith('/') ? `${pathname.slice(1)}index.html` : `${pathname.slice(1)}.html`,
+}))
+const htmlPaths = new Set(pages.map(({ fileName }) => `/${fileName}`))
 
-function renderHtml(template: string, pathname: string) {
-  const { locale, title, description, canonical } = seoFor(pathname)
+function renderHtml(template: string, pathname: string, showNotFound = false) {
+  const page = seoFor(pathname)
   if (!headBlock.test(template)) throw new Error('Missing Winfolio SEO block in index.html')
   const html = template
-    .replace(/<html lang="[^"]*"/, `<html lang="${locale}"`)
+    .replace(/<html lang="[^"]*"/, `<html lang="${page.locale}"`)
     .replace(headBlock, () => seoHead(pathname))
 
-  if (!canonical) return html
+  if (!page.canonical && !showNotFound) return html
   if (!html.includes('<div id="root"></div>')) {
     throw new Error('Missing empty Winfolio root in index.html')
   }
 
-  const route = pathForLocale(pathname, 'en')
-  const links = LOCALES.map(
-    (lang) =>
-      `<li><a href="${escapeHtml(pathForLocale(route, lang))}" hreflang="${lang}" lang="${lang}">${lang === 'en' ? 'English' : 'Español'}</a></li>`,
-  ).join('')
-  const preview = `<main class="mx-auto max-w-prose p-4">
-    <h1 class="text-2xl font-bold">${escapeHtml(title)}</h1>
-    <p>${escapeHtml(description)}</p>
-    ${route === '/' || route === '/about' ? `<p>${escapeHtml(messages[locale]['about.p1'])}</p>` : ''}
-    <ul>${links}</ul>
-  </main>`
-
-  return html.replace('<div id="root"></div>', () => `<div id="root">${preview}</div>`)
+  return html.replace('<div id="root"></div>', () => `<div id="root">${portfolioHtml(page)}</div>`)
 }
 
 function sitemap() {
@@ -57,6 +55,29 @@ ${urls.join('\n')}
 export function localizedSeo(): Plugin {
   return {
     name: 'winfolio-localized-seo',
+    config(_, { isPreview }) {
+      // Production serves a finite set of HTML files. Keep Vite's SPA
+      // fallback for source development only, so preview can exercise 404s.
+      if (isPreview) return { appType: 'mpa' }
+    },
+    configurePreviewServer(server) {
+      const notFound = resolve(server.config.root, server.config.build.outDir, '404.html')
+      return () => {
+        server.middlewares.use(async (request, response, next) => {
+          if (request.method !== 'GET' && request.method !== 'HEAD') return next()
+          const pathname = new URL(request.url ?? '/', 'http://localhost').pathname
+          // Vite has already mapped known clean URLs to their HTML filenames.
+          if (htmlPaths.has(pathname)) return next()
+          try {
+            const body = await readFile(notFound)
+            response.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
+            response.end(request.method === 'HEAD' ? undefined : body)
+          } catch (error) {
+            next(error)
+          }
+        })
+      }
+    },
     transformIndexHtml(html, context) {
       if (!context.server) return html
       const { pathname } = new URL(context.originalUrl ?? context.path, 'http://localhost')
@@ -74,25 +95,17 @@ export function localizedSeo(): Plugin {
         const template = index.source
         index.source = renderHtml(template, '/')
 
-        for (const locale of LOCALES) {
-          for (const path of indexablePaths) {
-            const localizedPath = pathForLocale(path, locale)
-            if (localizedPath === '/') continue
-            const fileName = localizedPath.endsWith('/')
-              ? `${localizedPath.slice(1)}index.html`
-              : `${localizedPath.slice(1)}.html`
-            this.emitFile({ type: 'asset', fileName, source: renderHtml(template, localizedPath) })
+        for (const { pathname, fileName } of pages) {
+          if (pathname !== '/') {
+            this.emitFile({ type: 'asset', fileName, source: renderHtml(template, pathname) })
           }
-
-          // Dynamic project detail and utility routes use the SPA shell.
-          const fallback = pathForLocale('/_app', locale)
-          this.emitFile({
-            type: 'asset',
-            fileName: `${fallback.slice(1)}.html`,
-            source: renderHtml(template, fallback),
-          })
         }
 
+        this.emitFile({
+          type: 'asset',
+          fileName: '404.html',
+          source: renderHtml(template, '/404', true),
+        })
         this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() })
       },
     },

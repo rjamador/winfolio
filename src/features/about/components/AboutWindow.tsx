@@ -3,13 +3,8 @@ import { Button95, ExternalLink, Pill, PixelIcon } from '@/components/win95'
 import { useClock } from '@/hooks/useClock'
 import { useT } from '@/i18n'
 import type { MessageKey } from '@/i18n/messages'
-import { GITHUB_USERNAME, RESUME_DOWNLOAD_URL } from '@/lib/config'
+import { PROFILE_LINKS, RESUME_DOWNLOAD_URL } from '@/lib/config'
 import { useGithubUser } from '../hooks/useGithubUser'
-
-const LINKS = [
-  { label: 'GitHub', href: `https://github.com/${GITHUB_USERNAME}` },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/roberto-amador-1590a629b/' },
-]
 
 const SKILL_KEYS: MessageKey[] = [
   'about.skill.web',
@@ -60,7 +55,7 @@ export function AboutWindow() {
       </dl>
 
       <ul className="flex flex-wrap gap-3">
-        {LINKS.map((link) => (
+        {PROFILE_LINKS.map((link) => (
           <li key={link.label}>
             <ExternalLink href={link.href} className="inline-flex items-center gap-1">
               {link.label}

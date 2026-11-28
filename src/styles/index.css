@@ -78,3 +78,271 @@ body {
   -moz-osx-font-smoothing: unset;
   text-rendering: optimizeSpeed;
 }
+
+/* --- Reading view ----------------------------------------------------------
+   The pre-JavaScript HTML (also served at ?view=read) presents the portfolio as
+   a Win95 document window — real chrome around a white page — so the text-only
+   version still looks like the desktop instead of a bare HTML dump. */
+
+.reader {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: clamp(0.25rem, 2.5vw, 2rem) clamp(0.25rem, 2vw, 2rem);
+  font-size: clamp(13px, 11px + 0.25vw, 16px);
+  line-height: 1.55;
+}
+
+/* The desktop disables text selection globally; a document must allow it. */
+.reader,
+.reader * {
+  user-select: text;
+}
+
+.reader-window {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  color: var(--w95-text);
+  background: var(--w95-bg);
+  border: var(--w95-border-width) solid;
+  border-color: var(--w95-light) var(--w95-darkshadow) var(--w95-darkshadow) var(--w95-light);
+  box-shadow:
+    inset 1px 1px 0 var(--w95-bg),
+    inset -1px -1px 0 var(--w95-shadow);
+}
+
+/* --- Window chrome --------------------------------------------------------- */
+
+.reader-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 2px 2px 2px 3px;
+  color: var(--w95-titlebar-text);
+  background: linear-gradient(90deg, var(--w95-titlebar) 0%, var(--w95-titlebar-active-end) 100%);
+}
+
+.reader-titlebar img {
+  image-rendering: pixelated;
+}
+
+.reader-name {
+  flex: 1;
+  overflow: hidden;
+  font-weight: bold;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reader-controls {
+  display: flex;
+  gap: 2px;
+}
+
+/* Decorative only: the reading view has nothing to minimize or close. */
+.reader-controls span {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.2rem;
+  padding-bottom: 0.2rem;
+  color: var(--w95-text);
+  background: var(--w95-bg);
+  border: var(--w95-border-width) solid;
+  border-color: var(--w95-light) var(--w95-darkshadow) var(--w95-darkshadow) var(--w95-light);
+  line-height: 1;
+}
+
+.reader-menubar {
+  display: flex;
+  gap: 0.9rem;
+  padding: 0.15rem 0.5rem 0.3rem;
+  border-bottom: 1px solid var(--w95-shadow);
+}
+
+.reader-menubar u {
+  text-underline-offset: 2px;
+}
+
+.reader-toolbar,
+.reader-sections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px;
+}
+
+.reader-toolbar {
+  justify-content: space-between;
+}
+
+.reader-sections {
+  border-top: 1px solid var(--w95-light);
+  box-shadow: inset 0 1px 0 var(--w95-shadow);
+}
+
+.reader-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reader-button {
+  display: inline-block;
+  padding: 0.1rem 0.7rem 0.2rem;
+  color: var(--w95-text);
+  background: var(--w95-bg);
+  border: var(--w95-border-width) solid;
+  border-color: var(--w95-light) var(--w95-darkshadow) var(--w95-darkshadow) var(--w95-light);
+  box-shadow:
+    inset 1px 1px 0 var(--w95-bg),
+    inset -1px -1px 0 var(--w95-shadow);
+  text-decoration: none;
+}
+
+.reader-button:active {
+  padding: 0.2rem 0.6rem 0.1rem 0.8rem;
+  border-color: var(--w95-darkshadow) var(--w95-light) var(--w95-light) var(--w95-darkshadow);
+  box-shadow:
+    inset 1px 1px 0 var(--w95-shadow),
+    inset -1px -1px 0 var(--w95-bg);
+}
+
+.reader-statusbar {
+  display: flex;
+  gap: 3px;
+  padding: 2px 1px 1px;
+}
+
+.reader-statusbar span {
+  padding: 0.1rem 0.5rem 0.2rem;
+  border: var(--w95-border-width) solid;
+  border-color: var(--w95-shadow) var(--w95-light) var(--w95-light) var(--w95-shadow);
+}
+
+.reader-statusbar span:first-child {
+  flex: 1;
+}
+
+.reader a:focus-visible {
+  outline: 1px dotted var(--w95-text);
+  outline-offset: 2px;
+}
+
+/* --- The page itself -------------------------------------------------------- */
+
+.portfolio-document {
+  padding: clamp(1rem, 4vw, 2.5rem);
+  background: var(--w95-light);
+  border: var(--w95-border-width) solid;
+  border-color: var(--w95-shadow) var(--w95-light) var(--w95-light) var(--w95-shadow);
+  box-shadow:
+    inset 1px 1px 0 var(--w95-darkshadow),
+    inset -1px -1px 0 var(--w95-bg);
+}
+
+.portfolio-document h1 {
+  margin: 0 0 0.6rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--w95-shadow);
+  font-size: clamp(1.6rem, 1rem + 2.2vw, 2.4rem);
+  font-weight: bold;
+  line-height: 1.1;
+}
+
+/* Section headings read as nested title bars — the desktop's own vocabulary. */
+.portfolio-document h2 {
+  margin: 1.75rem 0 0.75rem;
+  padding: 0.2rem 0.5rem 0.3rem;
+  color: var(--w95-titlebar-text);
+  background: linear-gradient(90deg, var(--w95-titlebar) 0%, var(--w95-titlebar-active-end) 100%);
+  font-size: 1.05em;
+  font-weight: bold;
+}
+
+.portfolio-document section:first-of-type h2 {
+  margin-top: 1.25rem;
+}
+
+.reader-lead {
+  font-weight: bold;
+}
+
+.portfolio-document p,
+.portfolio-document ul,
+.portfolio-document ol {
+  margin: 0.6rem 0;
+}
+
+.portfolio-document ul:not(.reader-buttons) {
+  padding-inline-start: 1.3rem;
+  list-style: square;
+}
+
+.portfolio-document ul:not(.reader-buttons) li::marker {
+  color: var(--w95-titlebar);
+}
+
+.portfolio-document li {
+  margin: 0.2rem 0;
+}
+
+.portfolio-document a:not(.reader-button) {
+  color: var(--w95-titlebar);
+  text-decoration: underline;
+}
+
+.portfolio-document a:not(.reader-button):visited {
+  color: #800080;
+}
+
+.portfolio-document a:not(.reader-button):hover {
+  color: var(--w95-titlebar-text);
+  background: var(--w95-titlebar);
+}
+
+/* Breadcrumb: a compact path above the heading. */
+.portfolio-document nav ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  color: var(--w95-shadow);
+}
+
+.portfolio-document nav ol li + li::before {
+  margin-inline-end: 0.5rem;
+  content: ">";
+}
+
+.portfolio-document .reader-buttons {
+  margin: 1.5rem 0 0;
+}
+
+/* From tablet up the window behaves like a real one: fixed chrome, the page
+   scrolling inside it. Phones keep the natural document flow instead, where a
+   nested scroll area fights the browser's own. */
+@media (min-width: 48rem) {
+  .reader {
+    display: flex;
+    height: 100dvh;
+  }
+
+  .reader-window {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .portfolio-document {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}

@@ -1,27 +1,10 @@
 import { ApiError } from '@/lib/api/client'
 import { GITHUB_USERNAME } from '@/lib/config'
+import { FEATURED_PROJECT_IDS, PROJECT_PAGES } from './catalog'
 import { githubRepoListSchema, mapRepoToProject, type Project } from './schemas'
 
 /** Only these repos (by exact `name`) are surfaced in the Projects window. */
-const PROJECT_ALLOWLIST = new Set([
-  'Coinflow',
-  'Starpay',
-  'GymCheck',
-  'Perfumeria',
-  'GestorCitas',
-  'old-portfolio',
-  'Programatic',
-  'ClinicaAsp',
-  'oceanic-ui',
-  'winfolio',
-])
-
-/**
- * Hand-picked highlights, shown first and in this exact order. The best work
- * isn't always the most-starred or most-recently-touched repo, and a visitor
- * skimming for a few seconds should see it first regardless.
- */
-const FEATURED_PROJECT_IDS = ['winfolio', 'oceanic-ui', 'Starpay', 'old-portfolio']
+const PROJECT_ALLOWLIST = new Set(PROJECT_PAGES.map(({ id }) => id))
 
 /** Featured projects sort first, in `FEATURED_PROJECT_IDS` order; everyone else follows, by stars. */
 function featuredRank(id: string): number {

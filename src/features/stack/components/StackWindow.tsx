@@ -12,40 +12,36 @@ import TailwindcssOriginal from 'devicons-react/icons/TailwindcssOriginal'
 import TypescriptOriginal from 'devicons-react/icons/TypescriptOriginal'
 import type { ComponentType } from 'react'
 import { PixelatedIcon } from './PixelatedIcon'
+import { TECHNOLOGIES } from './technologies'
 
 type IconComponent = ComponentType<{ size?: number }>
 
-type StackItem = {
-  label: string
-  Icon: IconComponent
+const ICONS: Record<(typeof TECHNOLOGIES)[number], IconComponent> = {
+  React: ReactOriginal,
+  Angular: AngularOriginal,
+  'Angular Material': AngularMaterialOriginal,
+  TypeScript: TypescriptOriginal,
+  RxJS: RxjsOriginal,
+  'Tailwind CSS': TailwindcssOriginal,
+  '.NET': DotnetcoreOriginal,
+  'SQL Server': MssqlOriginal,
+  PostgreSQL: PostgresqlOriginal,
+  Go: GoOriginal,
+  Dart: DartOriginal,
+  Flutter: FlutterOriginal,
 }
-
-const STACK: StackItem[] = [
-  { label: 'React', Icon: ReactOriginal },
-  { label: 'Angular', Icon: AngularOriginal },
-  { label: 'Angular Material', Icon: AngularMaterialOriginal },
-  { label: 'TypeScript', Icon: TypescriptOriginal },
-  { label: 'RxJS', Icon: RxjsOriginal },
-  { label: 'Tailwind CSS', Icon: TailwindcssOriginal },
-  { label: '.NET', Icon: DotnetcoreOriginal },
-  { label: 'SQL Server', Icon: MssqlOriginal },
-  { label: 'PostgreSQL', Icon: PostgresqlOriginal },
-  { label: 'Go', Icon: GoOriginal },
-  { label: 'Dart', Icon: DartOriginal },
-  { label: 'Flutter', Icon: FlutterOriginal },
-]
 
 /** Tech stack: a grid of logo tiles. (User-facing content.) */
 export function StackWindow() {
   return (
     <ul className="grid grid-cols-3 gap-2 text-w95 sm:grid-cols-4">
-      {STACK.map(({ label, Icon }) => (
+      {TECHNOLOGIES.map((label) => (
         <li
           key={label}
           className="bevel-raised flex flex-col items-center gap-1 bg-w95-bg p-2 text-center"
         >
           <span aria-hidden>
-            <PixelatedIcon Icon={Icon} size={36} resolution={18} />
+            <PixelatedIcon Icon={ICONS[label]} size={36} resolution={18} />
           </span>
           <span className="leading-tight">{label}</span>
         </li>

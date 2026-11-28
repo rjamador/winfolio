@@ -35,7 +35,7 @@ describe('ProjectsWindow', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Back/ })).toBeInTheDocument()
     // Meta row shows stars/forks.
-    expect(screen.getByText(/4 stars/)).toBeInTheDocument()
+    expect(await screen.findByText(/4 stars/)).toBeInTheDocument()
   })
 
   it('shows the curated logo and npm link on a project that has them', async () => {
