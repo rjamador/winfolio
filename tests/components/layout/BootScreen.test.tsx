@@ -14,8 +14,19 @@ describe('BootScreen', () => {
     )
     expect(screen.getByRole('status')).toHaveTextContent('Starting')
     await user.tab()
-    expect(screen.getByRole('button', { name: 'Skip animation' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Skip intro' })).toHaveFocus()
     await user.keyboard('{Enter}')
     expect(onSkip).toHaveBeenCalledOnce()
+  })
+
+  it('keeps Winfolio branding and announces loading on the static screen', () => {
+    render(
+      <SettingsProvider routeLocale="es">
+        <BootScreen />
+      </SettingsProvider>,
+    )
+    expect(screen.getByText('Winfolio')).toBeVisible()
+    expect(screen.getByRole('status')).toHaveTextContent('Iniciando…')
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })

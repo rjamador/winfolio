@@ -4,7 +4,6 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { BootScreen } from '@/components/layout/BootScreen'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
-import { useT } from '@/i18n'
 import { queryClient } from '@/lib/queryClient'
 import { SettingsProvider } from '@/providers/SettingsProvider'
 import type { Locale } from '@/providers/settings'
@@ -22,29 +21,18 @@ const ReactQueryDevtools = import.meta.env.DEV
     )
   : null
 
-/** The splash covers the desktop chunk load on the home page. */
+/** Shows the startup screen until the desktop module is ready. */
 function Shell() {
   const { pathname } = useLocation()
-  const { t } = useT()
   const prefersReducedMotion = usePrefersReducedMotion()
   const [skipped, setSkipped] = useState(false)
-  const home = parseRoute(pathname).section === null
-  const showBoot = home && !skipped && !prefersReducedMotion
+  const showSplash = !skipped && !prefersReducedMotion
+  const announceStartup = showSplash && parseRoute(pathname).section === null
 
   return (
     <WindowManagerProvider>
-      <Suspense
-        fallback={
-          showBoot ? (
-            <BootScreen onSkip={() => setSkipped(true)} />
-          ) : (
-            <p role="status" className="desktop-icon-legible p-4 text-w95-light">
-              {t('loader.pleaseWait')}
-            </p>
-          )
-        }
-      >
-        <DesktopShell announceStartup={showBoot} />
+      <Suspense fallback={<BootScreen onSkip={showSplash ? () => setSkipped(true) : undefined} />}>
+        <DesktopShell announceStartup={announceStartup} />
       </Suspense>
     </WindowManagerProvider>
   )
