@@ -1,30 +1,30 @@
-import type { ComponentType, SVGProps } from 'react'
 import { clsx } from 'clsx'
-import { User } from 'pixelarticons/react/User'
-import { Folder } from 'pixelarticons/react/Folder'
-import { Terminal } from 'pixelarticons/react/Terminal'
-import { Briefcase } from 'pixelarticons/react/Briefcase'
-import { FileText } from 'pixelarticons/react/FileText'
-import { Settings2 } from 'pixelarticons/react/Settings2'
-import { Menu } from 'pixelarticons/react/Menu'
-import { Star } from 'pixelarticons/react/Star'
-import { GitBranch } from 'pixelarticons/react/GitBranch'
-import { InfoBox } from 'pixelarticons/react/InfoBox'
-import { SquareAlert } from 'pixelarticons/react/SquareAlert'
-import { Close } from 'pixelarticons/react/Close'
-import { Loader } from 'pixelarticons/react/Loader'
-import { ExternalLink } from 'pixelarticons/react/ExternalLink'
-import { Globe } from 'pixelarticons/react/Globe'
+import { AlarmClock } from 'pixelarticons/react/AlarmClock'
 import { ArrowLeft } from 'pixelarticons/react/ArrowLeft'
 import { ArrowRight } from 'pixelarticons/react/ArrowRight'
+import { Briefcase } from 'pixelarticons/react/Briefcase'
+import { Clock } from 'pixelarticons/react/Clock'
+import { Close } from 'pixelarticons/react/Close'
+import { Download } from 'pixelarticons/react/Download'
+import { ExternalLink } from 'pixelarticons/react/ExternalLink'
+import { FileText } from 'pixelarticons/react/FileText'
+import { Folder } from 'pixelarticons/react/Folder'
+import { GitBranch } from 'pixelarticons/react/GitBranch'
+import { Globe } from 'pixelarticons/react/Globe'
+import { InfoBox } from 'pixelarticons/react/InfoBox'
+import { Loader } from 'pixelarticons/react/Loader'
+import { Menu } from 'pixelarticons/react/Menu'
+import { Power } from 'pixelarticons/react/Power'
 import { Reload } from 'pixelarticons/react/Reload'
+import { Settings2 } from 'pixelarticons/react/Settings2'
+import { SquareAlert } from 'pixelarticons/react/SquareAlert'
+import { Star } from 'pixelarticons/react/Star'
+import { Terminal } from 'pixelarticons/react/Terminal'
+import { Trash } from 'pixelarticons/react/Trash'
+import { User } from 'pixelarticons/react/User'
 import { Volume3 } from 'pixelarticons/react/Volume3'
 import { VolumeX } from 'pixelarticons/react/VolumeX'
-import { Trash } from 'pixelarticons/react/Trash'
-import { AlarmClock } from 'pixelarticons/react/AlarmClock'
-import { Clock } from 'pixelarticons/react/Clock'
-import { Power } from 'pixelarticons/react/Power'
-import { Download } from 'pixelarticons/react/Download'
+import type { ComponentType, SVGProps } from 'react'
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>
 
@@ -113,7 +113,7 @@ export function PixelIcon({ name, size = 16, className, spin = false }: PixelIco
       width={size}
       height={size}
       aria-hidden
-      className={clsx('inline-block shrink-0', spin && 'animate-spin', className)}
+      className={clsx('inline-block shrink-0', spin && 'motion-safe:animate-spin', className)}
     />
   )
 }

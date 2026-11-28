@@ -1,8 +1,8 @@
-import { afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { SettingsProvider } from '@/providers/SettingsProvider'
+import { afterEach } from 'vitest'
 import { SystemTray } from '@/components/layout/SystemTray'
+import { SettingsProvider } from '@/providers/SettingsProvider'
 
 afterEach(() => localStorage.clear())
 
@@ -30,14 +30,10 @@ describe('SystemTray', () => {
 
     await user.click(toggle)
     expect(localStorage.getItem('winfolio:sound-enabled')).toBe('false')
-    expect(
-      screen.getByRole('button', { name: 'Unmute desktop sounds' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Unmute desktop sounds' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Unmute desktop sounds' }))
     expect(localStorage.getItem('winfolio:sound-enabled')).toBe('true')
-    expect(
-      screen.getByRole('button', { name: 'Mute desktop sounds' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mute desktop sounds' })).toBeInTheDocument()
   })
 })

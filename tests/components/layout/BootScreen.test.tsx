@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
-import { SettingsProvider } from '@/providers/SettingsProvider'
 import { BootScreen } from '@/components/layout/BootScreen'
+import { SettingsProvider } from '@/providers/SettingsProvider'
 
 describe('BootScreen', () => {
   it('shows a progress bar and calls onDone after loading', async () => {

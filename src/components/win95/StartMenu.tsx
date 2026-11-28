@@ -9,7 +9,11 @@ function moveItemFocus(panel: HTMLElement, delta: 1 | -1 | 'home' | 'end') {
   if (items.length === 0) return
   const current = items.indexOf(document.activeElement as HTMLElement)
   const next =
-    delta === 'home' ? 0 : delta === 'end' ? items.length - 1 : (current + delta + items.length) % items.length
+    delta === 'home'
+      ? 0
+      : delta === 'end'
+        ? items.length - 1
+        : (current + delta + items.length) % items.length
   items[next]?.focus()
 }
 

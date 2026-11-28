@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ProgressBar } from '@/components/win95/ProgressBar'
 import { DesktopIcon } from '@/components/win95/DesktopIcon'
 import { DesktopIconArt } from '@/components/win95/DesktopIconArt'
+import { ProgressBar } from '@/components/win95/ProgressBar'
 
 // --- ProgressBar ------------------------------------------------------------
 
@@ -40,9 +40,7 @@ describe('DesktopIcon', () => {
   it('fires onDoubleClick on double click', async () => {
     const user = userEvent.setup()
     const onDoubleClick = vi.fn()
-    render(
-      <DesktopIcon label="Recycle Bin" icon="🗑" onDoubleClick={onDoubleClick} />,
-    )
+    render(<DesktopIcon label="Recycle Bin" icon="🗑" onDoubleClick={onDoubleClick} />)
     await user.dblClick(screen.getByRole('button', { name: 'Recycle Bin' }))
     expect(onDoubleClick).toHaveBeenCalledTimes(1)
   })

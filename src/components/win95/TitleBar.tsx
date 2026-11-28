@@ -1,17 +1,17 @@
-import { clsx } from "clsx";
+import { clsx } from 'clsx'
 
 type TitleBarProps = {
-  title: string;
+  title: string
   /** id applied to the title text, so a Dialog can label itself by it. */
-  titleId?: string;
+  titleId?: string
   /** Optional pixel icon shown left of the title. */
-  icon?: React.ReactNode;
+  icon?: React.ReactNode
   /** Active windows get the navy→blue gradient; inactive get flat gray. */
-  active?: boolean;
-  onMinimize?: () => void;
-  onMaximize?: () => void;
-  onClose?: () => void;
-};
+  active?: boolean
+  onMinimize?: () => void
+  onMaximize?: () => void
+  onClose?: () => void
+}
 
 /**
  * Window title bar: gradient (or inactive gray) strip with the title and the
@@ -31,8 +31,8 @@ export function TitleBar({
   return (
     <div
       className={clsx(
-        "titlebar win95-titlebar h-[18px] select-none gap-1 px-0.5",
-        !active && "titlebar--inactive",
+        'titlebar win95-titlebar h-[18px] select-none gap-1 px-0.5',
+        !active && 'titlebar--inactive',
       )}
     >
       {icon && <span className="flex h-4 w-4 items-center">{icon}</span>}
@@ -48,10 +48,7 @@ export function TitleBar({
         )}
         {onMaximize && (
           <TitleBarButton label="Maximize" onClick={onMaximize}>
-            <span
-              aria-hidden
-              className="block h-2 w-2 border border-t-2 border-w95-text"
-            />
+            <span aria-hidden className="block h-2 w-2 border border-t-2 border-w95-text" />
           </TitleBarButton>
         )}
         {onClose && (
@@ -63,14 +60,14 @@ export function TitleBar({
         )}
       </div>
     </div>
-  );
+  )
 }
 
 type TitleBarButtonProps = {
-  label: string;
-  onClick: () => void;
-  children: React.ReactNode;
-};
+  label: string
+  onClick: () => void
+  children: React.ReactNode
+}
 
 /** Small raised control button; stops propagation to protect future dragging. */
 function TitleBarButton({ label, onClick, children }: TitleBarButtonProps) {
@@ -79,13 +76,13 @@ function TitleBarButton({ label, onClick, children }: TitleBarButtonProps) {
       type="button"
       aria-label={label}
       onClick={(e) => {
-        e.stopPropagation();
-        onClick();
+        e.stopPropagation()
+        onClick()
       }}
       onMouseDown={(e) => e.stopPropagation()}
       className="bevel-raised focus-ring flex h-4 w-4 items-center justify-center bg-w95-bg p-0 text-w95-text"
     >
       {children}
     </button>
-  );
+  )
 }

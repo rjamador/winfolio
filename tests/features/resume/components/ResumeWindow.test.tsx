@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import { SettingsProvider } from '@/providers/SettingsProvider'
 import { ResumeWindow } from '@/features/resume/components/ResumeWindow'
+import { SettingsProvider } from '@/providers/SettingsProvider'
 
 describe('ResumeWindow', () => {
   it('embeds the PDF preview and links to Google Drive', () => {

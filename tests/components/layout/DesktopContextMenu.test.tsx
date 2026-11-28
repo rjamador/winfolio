@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
-import { SettingsProvider } from '@/providers/SettingsProvider'
 import { DesktopContextMenu } from '@/components/layout/DesktopContextMenu'
+import { SettingsProvider } from '@/providers/SettingsProvider'
 
 describe('DesktopContextMenu', () => {
   it('runs its actions and closes on Escape', async () => {

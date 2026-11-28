@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button95, PixelIcon } from '@/components/win95'
-import { playSound } from '@/lib/sounds'
 import { useT } from '@/i18n'
+import { playSound } from '@/lib/sounds'
 
 /** Themed 404 shown for unknown paths, centered over the desktop. */
 export default function NotFound() {

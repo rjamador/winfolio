@@ -1,4 +1,4 @@
-import { http, HttpResponse } from 'msw'
+import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
 import { githubReposFixture } from './githubRepos.fixture'
 
@@ -9,12 +9,8 @@ export const githubUserFixture = {
 }
 
 export const handlers = [
-  http.get('https://api.github.com/users/:user/repos', () =>
-    HttpResponse.json(githubReposFixture),
-  ),
-  http.get('https://api.github.com/users/:user', () =>
-    HttpResponse.json(githubUserFixture),
-  ),
+  http.get('https://api.github.com/users/:user/repos', () => HttpResponse.json(githubReposFixture)),
+  http.get('https://api.github.com/users/:user', () => HttpResponse.json(githubUserFixture)),
 ]
 
 /** Shared MSW server for tests (started in src/test/setup.ts). */

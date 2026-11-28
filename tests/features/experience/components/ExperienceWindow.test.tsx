@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import { SettingsProvider } from '@/providers/SettingsProvider'
 import { ExperienceWindow } from '@/features/experience/components/ExperienceWindow'
+import { SettingsProvider } from '@/providers/SettingsProvider'
 
 function renderExperience() {
   return render(
@@ -15,12 +15,8 @@ describe('ExperienceWindow', () => {
     renderExperience()
 
     // Two roles carry the same "Full-Stack Developer" title (Invercasa + UCA).
-    expect(
-      screen.getAllByRole('heading', { name: 'Full-Stack Developer' }),
-    ).toHaveLength(2)
-    expect(
-      screen.getByRole('heading', { name: 'Front-End Developer' }),
-    ).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { name: 'Full-Stack Developer' })).toHaveLength(2)
+    expect(screen.getByRole('heading', { name: 'Front-End Developer' })).toBeInTheDocument()
 
     expect(screen.getByText(/Grupo Invercasa - Casavisión/)).toBeInTheDocument()
     expect(screen.getByText(/Fundación Movicáncer/)).toBeInTheDocument()

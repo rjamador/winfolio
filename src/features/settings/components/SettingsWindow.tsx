@@ -1,15 +1,10 @@
 import { clsx } from 'clsx'
 import { Checkbox, Fieldset, Radio } from '@/components/win95'
-import {
-  useSettings,
-  WIN95_SWATCHES,
-  type Locale,
-  type TextSize,
-} from '@/providers/settings'
 import { useSoundEnabled } from '@/hooks/useSoundEnabled'
-import { playSound } from '@/lib/sounds'
 import { useT } from '@/i18n'
 import type { MessageKey } from '@/i18n/messages'
+import { playSound } from '@/lib/sounds'
+import { type Locale, type TextSize, useSettings, WIN95_SWATCHES } from '@/providers/settings'
 
 const TEXT_SIZES: { value: TextSize; labelKey: MessageKey }[] = [
   { value: 'sm', labelKey: 'settings.small' },
@@ -101,11 +96,7 @@ export function SettingsWindow() {
       </Fieldset>
 
       <Fieldset legend={t('settings.sound')}>
-        <Checkbox
-          checked={soundOn}
-          onChange={toggleSound}
-          label={t('settings.soundEnabled')}
-        />
+        <Checkbox checked={soundOn} onChange={toggleSound} label={t('settings.soundEnabled')} />
       </Fieldset>
     </div>
   )

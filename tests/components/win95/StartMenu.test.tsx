@@ -1,7 +1,21 @@
-import { useRef } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useRef } from 'react'
 import { StartMenu } from '@/components/win95/StartMenu'
+
+function StartMenuWithTrigger({ onClose }: { onClose: () => void }) {
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  return (
+    <div>
+      <button type="button" ref={triggerRef}>
+        Start
+      </button>
+      <StartMenu open onClose={onClose} triggerRef={triggerRef}>
+        <li>About</li>
+      </StartMenu>
+    </div>
+  )
+}
 
 describe('StartMenu', () => {
   it('renders nothing when closed', () => {
@@ -49,22 +63,7 @@ describe('StartMenu', () => {
   it('does not treat a click on the trigger as an outside click', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()
-
-    function Harness() {
-      const triggerRef = useRef<HTMLButtonElement>(null)
-      return (
-        <div>
-          <button type="button" ref={triggerRef}>
-            Start
-          </button>
-          <StartMenu open onClose={onClose} triggerRef={triggerRef}>
-            <li>About</li>
-          </StartMenu>
-        </div>
-      )
-    }
-
-    render(<Harness />)
+    render(<StartMenuWithTrigger onClose={onClose} />)
     await user.click(screen.getByRole('button', { name: 'Start' }))
     expect(onClose).not.toHaveBeenCalled()
   })

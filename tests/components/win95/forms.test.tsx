@@ -1,12 +1,12 @@
-import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { TextInput } from '@/components/win95/TextInput'
-import { TextArea } from '@/components/win95/TextArea'
-import { Select } from '@/components/win95/Select'
+import { useState } from 'react'
 import { Checkbox } from '@/components/win95/Checkbox'
-import { Radio } from '@/components/win95/Radio'
 import { Fieldset } from '@/components/win95/Fieldset'
+import { Radio } from '@/components/win95/Radio'
+import { Select } from '@/components/win95/Select'
+import { TextArea } from '@/components/win95/TextArea'
+import { TextInput } from '@/components/win95/TextInput'
 
 // --- TextInput --------------------------------------------------------------
 
@@ -63,15 +63,7 @@ describe('form primitives render without throwing', () => {
   })
 
   it('Radio renders with label', () => {
-    render(
-      <Radio
-        checked={false}
-        onChange={vi.fn()}
-        label="Option A"
-        name="group"
-        value="a"
-      />,
-    )
+    render(<Radio checked={false} onChange={vi.fn()} label="Option A" name="group" value="a" />)
     expect(screen.getByRole('radio', { name: 'Option A' })).toBeInTheDocument()
   })
 
@@ -88,26 +80,25 @@ describe('form primitives render without throwing', () => {
 
 // --- Select controlled usage ------------------------------------------------
 
+function ControlledSelect() {
+  const [value, setValue] = useState('a')
+  return (
+    <Select
+      value={value}
+      onChange={setValue}
+      options={[
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B' },
+      ]}
+      aria-label="Pick"
+    />
+  )
+}
+
 describe('Select controlled', () => {
   it('calls onChange with the selected value', async () => {
     const user = userEvent.setup()
-
-    function Harness() {
-      const [val, setVal] = useState('a')
-      return (
-        <Select
-          value={val}
-          onChange={setVal}
-          options={[
-            { value: 'a', label: 'A' },
-            { value: 'b', label: 'B' },
-          ]}
-          aria-label="Pick"
-        />
-      )
-    }
-
-    render(<Harness />)
+    render(<ControlledSelect />)
     await user.selectOptions(screen.getByRole('combobox', { name: 'Pick' }), 'b')
     expect(screen.getByRole('combobox', { name: 'Pick' })).toHaveValue('b')
   })

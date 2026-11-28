@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom'
-import { Button95, ExternalLink, PixelIcon, Pill, Win95Loader } from '@/components/win95'
+import { Button95, ExternalLink, Pill, PixelIcon, Win95Loader } from '@/components/win95'
 import { useT } from '@/i18n'
-import { useProject, useProjects } from '../hooks/useProjects'
 import type { Project } from '../api/schemas'
+import { useProject, useProjects } from '../hooks/useProjects'
 
 type ProjectsWindowProps = {
   /** When set, show this project's detail instead of the list (from the URL). */

@@ -1,14 +1,14 @@
-import { useDismissableLayer } from "@/hooks/useDismissableLayer";
-import { useT } from "@/i18n";
+import { useDismissableLayer } from '@/hooks/useDismissableLayer'
+import { useT } from '@/i18n'
 
 type DesktopContextMenuProps = {
-  x: number;
-  y: number;
-  onClose: () => void;
-  onMinimizeAll: () => void;
-  onRefresh: () => void;
-  onProperties: () => void;
-};
+  x: number
+  y: number
+  onClose: () => void
+  onMinimizeAll: () => void
+  onRefresh: () => void
+  onProperties: () => void
+}
 
 /**
  * The classic right-click desktop menu (Minimize All Windows / Refresh /
@@ -23,16 +23,15 @@ export function DesktopContextMenu({
   onRefresh,
   onProperties,
 }: DesktopContextMenuProps) {
-  const menuRef = useDismissableLayer<HTMLDivElement>({ onDismiss: onClose });
+  const menuRef = useDismissableLayer<HTMLDivElement>({ onDismiss: onClose })
 
-  const { t } = useT();
+  const { t } = useT()
   const run = (fn: () => void) => () => {
-    fn();
-    onClose();
-  };
+    fn()
+    onClose()
+  }
 
-  const itemClass =
-    "win95-row-hover focus-ring flex w-full px-4 py-1 text-left text-w95";
+  const itemClass = 'win95-row-hover focus-ring flex w-full px-4 py-1 text-left text-w95'
 
   return (
     <div
@@ -43,15 +42,15 @@ export function DesktopContextMenu({
       className="bevel-raised absolute z-[1500] min-w-44 bg-w95-bg py-1"
     >
       <button type="button" role="menuitem" className={itemClass} onClick={run(onMinimizeAll)}>
-        {t("desktop.minimizeAll")}
+        {t('desktop.minimizeAll')}
       </button>
       <button type="button" role="menuitem" className={itemClass} onClick={run(onRefresh)}>
-        {t("desktop.refresh")}
+        {t('desktop.refresh')}
       </button>
       <hr className="my-1 border-0 border-t border-t-w95-shadow" />
       <button type="button" role="menuitem" className={itemClass} onClick={run(onProperties)}>
-        {t("desktop.properties")}
+        {t('desktop.properties')}
       </button>
     </div>
-  );
+  )
 }

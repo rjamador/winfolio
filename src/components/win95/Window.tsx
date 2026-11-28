@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
 import { clsx } from 'clsx'
+import { useEffect, useRef } from 'react'
 import { Rnd } from 'react-rnd'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { TitleBar } from './TitleBar'
@@ -103,9 +103,7 @@ export function Window({
         onMaximize={onMaximize}
         onClose={onClose}
       />
-      <div className="win95-scroll flex-1 overflow-auto p-2 text-w95">
-        {children}
-      </div>
+      <div className="win95-scroll flex-1 overflow-auto p-2 text-w95">{children}</div>
     </section>
   )
 

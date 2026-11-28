@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { assert } from 'vitest'
 import { useProject, useProjects } from '@/features/projects/hooks/useProjects'
 
 function makeWrapper() {
@@ -17,7 +18,9 @@ describe('useProjects', () => {
     const { result } = renderHook(() => useProjects(), { wrapper: makeWrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
-    const ids = result.current.data!.map((p) => p.id)
+    const projects = result.current.data
+    assert.isDefined(projects)
+    const ids = projects.map((p) => p.id)
     // random-side-project (not allowlisted), forked-lib (fork) and
     // Perfumeria (archived) are dropped; everything else survives.
     expect(ids).toEqual(
@@ -39,7 +42,8 @@ describe('useProjects', () => {
     const { result } = renderHook(() => useProjects(), { wrapper: makeWrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
-    const projects = result.current.data!
+    const projects = result.current.data
+    assert.isDefined(projects)
     // winfolio/oceanic-ui/Starpay/old-portfolio are curated (in that order),
     // regardless of stars; GymCheck(7) then Coinflow(1) follow by star count.
     expect(projects.map((p) => p.id)).toEqual([
@@ -56,14 +60,15 @@ describe('useProjects', () => {
       'Starpay',
       'old-portfolio',
     ])
-    expect(projects.find((p) => p.id === 'GymCheck')!.featured).toBe(false)
+    expect(projects.find((p) => p.id === 'GymCheck')?.featured).toBe(false)
   })
 
   it('merges curated extras (logo, npm, tech) onto the matching project', async () => {
     const { result } = renderHook(() => useProjects(), { wrapper: makeWrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
-    const oceanic = result.current.data!.find((p) => p.id === 'oceanic-ui')!
+    const oceanic = result.current.data?.find((p) => p.id === 'oceanic-ui')
+    assert.isDefined(oceanic)
     expect(oceanic.image).toMatch(/logo\.png$/)
     expect(oceanic.npmUrl).toBe('https://www.npmjs.com/package/oceanic-ui')
     // Language + repo topics + curated tech, de-duped.

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import { SettingsProvider } from '@/providers/SettingsProvider'
 import { RecycleBinWindow } from '@/features/recycle-bin'
+import { SettingsProvider } from '@/providers/SettingsProvider'
 
 describe('RecycleBinWindow', () => {
   it('shows the empty bin message', () => {

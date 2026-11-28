@@ -1,7 +1,7 @@
-import { PixelIcon } from "@/components/win95";
-import { useSoundEnabled } from "@/hooks/useSoundEnabled";
-import { playSound } from "@/lib/sounds";
-import { useT } from "@/i18n";
+import { PixelIcon } from '@/components/win95'
+import { useSoundEnabled } from '@/hooks/useSoundEnabled'
+import { useT } from '@/i18n'
+import { playSound } from '@/lib/sounds'
 
 /**
  * Faux Win95 system tray: a sunken well beside the clock. The alarm glyph is
@@ -9,14 +9,14 @@ import { useT } from "@/i18n";
  * sounds (mirrors the checkbox in Settings — both share one preference).
  */
 export function SystemTray() {
-  const [soundOn, setSoundOn] = useSoundEnabled();
-  const { t } = useT();
+  const [soundOn, setSoundOn] = useSoundEnabled()
+  const { t } = useT()
 
   const toggleSound = () => {
-    const next = !soundOn;
-    setSoundOn(next);
-    if (next) playSound("ding");
-  };
+    const next = !soundOn
+    setSoundOn(next)
+    if (next) playSound('ding')
+  }
 
   return (
     <div className="bevel-sunken flex items-center gap-1.5 px-1.5 py-0.5">
@@ -24,11 +24,11 @@ export function SystemTray() {
       <button
         type="button"
         onClick={toggleSound}
-        aria-label={soundOn ? t("tray.mute") : t("tray.unmute")}
+        aria-label={soundOn ? t('tray.mute') : t('tray.unmute')}
         className="focus-ring flex items-center text-w95-text"
       >
-        <PixelIcon name={soundOn ? "volume" : "volume-x"} />
+        <PixelIcon name={soundOn ? 'volume' : 'volume-x'} />
       </button>
     </div>
-  );
+  )
 }

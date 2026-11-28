@@ -1,9 +1,18 @@
-import { afterEach } from 'vitest'
 import { act, render, renderHook, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { afterEach } from 'vitest'
 import { useSoundEnabled } from '@/hooks/useSoundEnabled'
 
 afterEach(() => localStorage.clear())
+
+function Toggle({ testId }: { testId: string }) {
+  const [on, setOn] = useSoundEnabled()
+  return (
+    <button type="button" data-testid={testId} onClick={() => setOn(!on)}>
+      {on ? 'on' : 'off'}
+    </button>
+  )
+}
 
 describe('useSoundEnabled', () => {
   it('defaults to enabled and persists a toggle', () => {
@@ -17,16 +26,6 @@ describe('useSoundEnabled', () => {
 
   it('keeps independent consumers in sync', async () => {
     const user = userEvent.setup()
-
-    function Toggle({ testId }: { testId: string }) {
-      const [on, setOn] = useSoundEnabled()
-      return (
-        <button type="button" data-testid={testId} onClick={() => setOn(!on)}>
-          {on ? 'on' : 'off'}
-        </button>
-      )
-    }
-
     render(
       <>
         <Toggle testId="a" />

@@ -70,9 +70,7 @@ export function windowManagerReducer(
       return {
         ...state,
         focusedId: state.focusedId === action.id ? null : state.focusedId,
-        windows: state.windows.map((w) =>
-          w.id === action.id ? { ...w, minimized: true } : w,
-        ),
+        windows: state.windows.map((w) => (w.id === action.id ? { ...w, minimized: true } : w)),
       }
     case 'RESTORE':
       return windowManagerReducer(state, { type: 'FOCUS', id: action.id })

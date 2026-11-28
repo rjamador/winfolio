@@ -9,12 +9,7 @@ type FieldsetProps = {
 /** Win95 group box: a `<fieldset>` with a sunken-label legend on the border. */
 export function Fieldset({ legend, children, className }: FieldsetProps) {
   return (
-    <fieldset
-      className={clsx(
-        'bevel-sunken border-w95-shadow px-3 pb-3 pt-1 text-w95',
-        className,
-      )}
-    >
+    <fieldset className={clsx('bevel-sunken border-w95-shadow px-3 pb-3 pt-1 text-w95', className)}>
       <legend className="bg-w95-bg px-1">{legend}</legend>
       {children}
     </fieldset>

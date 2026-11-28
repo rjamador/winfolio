@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import { SettingsProvider } from '@/providers/SettingsProvider'
 import { OldPortfolioWindow } from '@/features/old-portfolio/components/OldPortfolioWindow'
+import { SettingsProvider } from '@/providers/SettingsProvider'
 
 describe('OldPortfolioWindow', () => {
   it('embeds the old portfolio and links to it', () => {

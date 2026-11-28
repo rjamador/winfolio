@@ -1,9 +1,9 @@
 import { clsx } from 'clsx'
-import { Button95, ExternalLink, PixelIcon, Pill } from '@/components/win95'
+import { Button95, ExternalLink, Pill, PixelIcon } from '@/components/win95'
 import { useClock } from '@/hooks/useClock'
-import { GITHUB_USERNAME, RESUME_DOWNLOAD_URL } from '@/lib/config'
 import { useT } from '@/i18n'
 import type { MessageKey } from '@/i18n/messages'
+import { GITHUB_USERNAME, RESUME_DOWNLOAD_URL } from '@/lib/config'
 import { useGithubUser } from '../hooks/useGithubUser'
 
 const LINKS = [
@@ -106,7 +106,10 @@ function Avatar({ src, pending }: { src?: string; pending: boolean }) {
           className="h-full w-full object-cover"
         />
       ) : (
-        <div aria-hidden className={clsx('h-full w-full bg-w95-bg', pending && 'animate-pulse')} />
+        <div
+          aria-hidden
+          className={clsx('h-full w-full bg-w95-bg', pending && 'motion-safe:animate-pulse')}
+        />
       )}
     </div>
   )

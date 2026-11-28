@@ -60,9 +60,7 @@ describe('mapRepoToProject', () => {
   })
 
   it('drops an empty/invalid homepage', () => {
-    const project = mapRepoToProject(
-      githubRepoSchema.parse({ ...rawRepo, homepage: '' }),
-    )
+    const project = mapRepoToProject(githubRepoSchema.parse({ ...rawRepo, homepage: '' }))
     expect(project.url).toBeUndefined()
   })
 

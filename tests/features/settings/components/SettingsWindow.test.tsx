@@ -1,8 +1,8 @@
-import { afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { SettingsProvider } from '@/providers/SettingsProvider'
+import { afterEach } from 'vitest'
 import { SettingsWindow } from '@/features/settings/components/SettingsWindow'
+import { SettingsProvider } from '@/providers/SettingsProvider'
 
 afterEach(() => localStorage.clear())
 
@@ -19,9 +19,7 @@ describe('SettingsWindow', () => {
     const user = userEvent.setup()
     renderSettings()
     await user.click(screen.getByRole('button', { name: 'Purple' }))
-    expect(document.documentElement.style.getPropertyValue('--w95-desktop')).toBe(
-      '#800080',
-    )
+    expect(document.documentElement.style.getPropertyValue('--w95-desktop')).toBe('#800080')
   })
 
   it('applies the text-size scale when a preset is chosen', async () => {
@@ -29,14 +27,10 @@ describe('SettingsWindow', () => {
     renderSettings()
 
     await user.click(screen.getByRole('radio', { name: 'Large' }))
-    expect(document.documentElement.style.getPropertyValue('--w95-font-scale')).toBe(
-      '1.4',
-    )
+    expect(document.documentElement.style.getPropertyValue('--w95-font-scale')).toBe('1.4')
 
     await user.click(screen.getByRole('radio', { name: 'Small' }))
-    expect(document.documentElement.style.getPropertyValue('--w95-font-scale')).toBe(
-      '1',
-    )
+    expect(document.documentElement.style.getPropertyValue('--w95-font-scale')).toBe('1')
   })
 
   it('persists the chosen settings', async () => {
@@ -73,4 +67,3 @@ describe('SettingsWindow', () => {
     expect(document.documentElement.lang).toBe('es')
   })
 })
-

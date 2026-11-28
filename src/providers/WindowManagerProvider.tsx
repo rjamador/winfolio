@@ -2,8 +2,8 @@ import { useCallback, useReducer } from 'react'
 import {
   INITIAL_STATE,
   WindowManagerContext,
-  windowManagerReducer,
   type WindowState,
+  windowManagerReducer,
 } from './windowManager'
 
 /** Holds the open windows and their stacking/focus state for the desktop. */

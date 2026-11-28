@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import {
-  loadSettings,
-  saveSettings,
-  SettingsContext,
-  TEXT_SCALE,
   type Locale,
+  loadSettings,
+  SettingsContext,
+  saveSettings,
+  TEXT_SCALE,
   type TextSize,
 } from './settings'
 
@@ -33,18 +33,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     saveSettings(settings)
   }, [settings])
 
-  const setBgColor = useCallback(
-    (bgColor: string) => setSettings((s) => ({ ...s, bgColor })),
-    [],
-  )
+  const setBgColor = useCallback((bgColor: string) => setSettings((s) => ({ ...s, bgColor })), [])
   const setTextSize = useCallback(
     (textSize: TextSize) => setSettings((s) => ({ ...s, textSize })),
     [],
   )
-  const setLocale = useCallback(
-    (locale: Locale) => setSettings((s) => ({ ...s, locale })),
-    [],
-  )
+  const setLocale = useCallback((locale: Locale) => setSettings((s) => ({ ...s, locale })), [])
 
   return (
     <SettingsContext.Provider

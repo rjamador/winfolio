@@ -1,18 +1,11 @@
 import { afterEach } from 'vitest'
-import {
-  DEFAULT_SETTINGS,
-  loadSettings,
-  saveSettings,
-  settingsSchema,
-} from '@/providers/settings'
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, settingsSchema } from '@/providers/settings'
 
 afterEach(() => localStorage.clear())
 
 describe('settingsSchema', () => {
   it('accepts valid settings', () => {
-    expect(() =>
-      settingsSchema.parse({ bgColor: '#123abc', textSize: 'lg' }),
-    ).not.toThrow()
+    expect(() => settingsSchema.parse({ bgColor: '#123abc', textSize: 'lg' })).not.toThrow()
   })
 
   it('rejects a non-hex color', () => {
@@ -20,9 +13,7 @@ describe('settingsSchema', () => {
   })
 
   it('rejects an unknown text size', () => {
-    expect(() =>
-      settingsSchema.parse({ bgColor: '#008080', textSize: 'huge' }),
-    ).toThrow()
+    expect(() => settingsSchema.parse({ bgColor: '#008080', textSize: 'huge' })).toThrow()
   })
 })
 

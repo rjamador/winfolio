@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentType } from 'react'
+import { type ComponentType, useEffect, useMemo, useRef } from 'react'
 
 type PixelatedIconProps = {
   /** A devicons-react component (renders an inline SVG). */
@@ -18,6 +18,10 @@ type PixelatedIconProps = {
 export function PixelatedIcon({ Icon, size = 36, resolution = 18 }: PixelatedIconProps) {
   const sourceRef = useRef<HTMLSpanElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const source = useMemo(
+    () => ({ icon: <Icon size={resolution} />, resolution }),
+    [Icon, resolution],
+  )
 
   useEffect(() => {
     const svg = sourceRef.current?.querySelector('svg')
@@ -37,19 +41,19 @@ export function PixelatedIcon({ Icon, size = 36, resolution = 18 }: PixelatedIco
     const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`
     const img = new Image()
     img.onload = () => {
-      context.clearRect(0, 0, resolution, resolution)
-      context.drawImage(img, 0, 0, resolution, resolution)
+      context.clearRect(0, 0, source.resolution, source.resolution)
+      context.drawImage(img, 0, 0, source.resolution, source.resolution)
     }
     img.src = url
     return () => {
       img.onload = null
     }
-  }, [Icon, resolution])
+  }, [source])
 
   return (
     <>
       <span ref={sourceRef} aria-hidden className="hidden">
-        <Icon size={resolution} />
+        {source.icon}
       </span>
       <canvas
         ref={canvasRef}

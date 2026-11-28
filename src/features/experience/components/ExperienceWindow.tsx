@@ -1,5 +1,5 @@
 import { Pill } from '@/components/win95'
-import { useT, type Locale } from '@/i18n'
+import { type Locale, useT } from '@/i18n'
 
 type Role = {
   title: string

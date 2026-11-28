@@ -29,17 +29,21 @@ export function Radio({ checked, onChange, label, name, value, disabled = false,
         onChange={() => onChange(value)}
         className="win95-radio-input sr-only"
       />
-      <span className="win95-radio" aria-hidden>
+      <span className="win95-radio">
         {/*
           Drawn as crisp-edged SVG (no anti-aliasing) so the circle reads as a
           chunky Win95 bitmap, matching the pixel font/icons — a smooth CSS
           circle looks out of place. Two-tone sunken rim: dark top-left, light
           bottom-right. The center dot is toggled by the checked input via CSS.
         */}
-        <svg width="12" height="12" viewBox="0 0 12 12" shapeRendering="crispEdges">
+        <svg aria-hidden width="12" height="12" viewBox="0 0 12 12" shapeRendering="crispEdges">
           <circle cx="6" cy="6" r="5" fill="var(--w95-light)" />
           <path d="M9.89 2.11 A5.5 5.5 0 0 0 2.11 9.89" fill="none" stroke="var(--w95-shadow)" />
-          <path d="M9.18 2.82 A4.5 4.5 0 0 0 2.82 9.18" fill="none" stroke="var(--w95-darkshadow)" />
+          <path
+            d="M9.18 2.82 A4.5 4.5 0 0 0 2.82 9.18"
+            fill="none"
+            stroke="var(--w95-darkshadow)"
+          />
           <path d="M9.89 2.11 A5.5 5.5 0 0 1 2.11 9.89" fill="none" stroke="var(--w95-light)" />
           <path d="M9.18 2.82 A4.5 4.5 0 0 1 2.82 9.18" fill="none" stroke="var(--w95-bg)" />
           <circle className="win95-radio-dot" cx="6" cy="6" r="1.6" />

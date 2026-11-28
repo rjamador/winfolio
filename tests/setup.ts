@@ -7,10 +7,12 @@ import '@testing-library/jest-dom/vitest'
 // legacy `Vi` namespace, which Vitest 4 no longer uses).
 import { afterAll, afterEach, beforeAll, expect } from 'vitest'
 import * as axeMatchers from 'vitest-axe/matchers'
+
 expect.extend(axeMatchers)
 
 // Mock the network (GitHub API) for all tests via MSW.
 import { server } from './msw/server'
+
 beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
@@ -36,18 +38,18 @@ if (!window.matchMedia) {
 // behavior, so a no-op stub is enough to keep it from being `undefined`.
 if (!window.IntersectionObserver) {
   class NoOpIntersectionObserver implements IntersectionObserver {
-    readonly root = null;
-    readonly rootMargin = "";
-    readonly scrollMargin = "";
-    readonly thresholds: ReadonlyArray<number> = [];
+    readonly root = null
+    readonly rootMargin = ''
+    readonly scrollMargin = ''
+    readonly thresholds: ReadonlyArray<number> = []
     observe() {}
     unobserve() {}
     disconnect() {}
     takeRecords(): IntersectionObserverEntry[] {
-      return [];
+      return []
     }
   }
-  window.IntersectionObserver = NoOpIntersectionObserver;
+  window.IntersectionObserver = NoOpIntersectionObserver
 }
 
 // jsdom has the <dialog> element's `open` attribute reflection, but not the
@@ -62,10 +64,10 @@ if (!window.HTMLDialogElement.prototype.showModal) {
   const previouslyFocused = new WeakMap<HTMLDialogElement, HTMLElement | null>()
 
   const topDialog = () => {
-    while (openDialogs.length && !openDialogs[openDialogs.length - 1]!.isConnected) {
+    while (openDialogs.at(-1)?.isConnected === false) {
       openDialogs.pop()
     }
-    return openDialogs[openDialogs.length - 1]
+    return openDialogs.at(-1)
   }
 
   window.HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
@@ -101,9 +103,9 @@ if (!window.HTMLDialogElement.prototype.showModal) {
 
     if (e.key === 'Tab') {
       const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE))
-      if (items.length === 0) return
-      const first = items[0]!
-      const last = items[items.length - 1]!
+      const first = items[0]
+      const last = items.at(-1)
+      if (!first || !last) return
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault()
         last.focus()

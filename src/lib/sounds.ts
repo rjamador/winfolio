@@ -58,7 +58,7 @@ export function setSoundEnabled(enabled: boolean): void {
   } catch {
     // storage unavailable — preference just won't persist
   }
-  enabledListeners.forEach((listener) => listener())
+  for (const listener of enabledListeners) listener()
 }
 
 /**

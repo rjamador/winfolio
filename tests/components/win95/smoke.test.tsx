@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
-import { Window } from '@/components/win95/Window'
+import { MessageBox } from '@/components/win95/MessageBox'
 import { Taskbar } from '@/components/win95/Taskbar'
 import { Win95Loader } from '@/components/win95/Win95Loader'
-import { MessageBox } from '@/components/win95/MessageBox'
+import { Window } from '@/components/win95/Window'
 
 // Light smoke renders for the purely presentational primitives.
 describe('presentational primitives render without throwing', () => {
@@ -24,9 +24,7 @@ describe('presentational primitives render without throwing', () => {
   })
 
   it('MessageBox shows message and OK button when open', () => {
-    render(
-      <MessageBox open title="Error" message="An error has occurred." onOk={() => {}} />,
-    )
+    render(<MessageBox open title="Error" message="An error has occurred." onOk={() => {}} />)
     expect(screen.getByText('An error has occurred.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'OK' })).toBeInTheDocument()
   })

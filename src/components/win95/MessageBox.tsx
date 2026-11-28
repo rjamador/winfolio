@@ -44,9 +44,7 @@ export function MessageBox({
               OK
             </Button95>
           )}
-          {buttons.includes('cancel') && (
-            <Button95 onClick={onCancel}>Cancel</Button95>
-          )}
+          {buttons.includes('cancel') && <Button95 onClick={onCancel}>Cancel</Button95>}
         </>
       }
     >

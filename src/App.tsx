@@ -1,16 +1,16 @@
-import { lazy, Suspense, useState } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { lazy, Suspense, useState } from 'react'
+import { BootScreen } from '@/components/layout/BootScreen'
+import { DesktopShell } from '@/components/layout/DesktopShell'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
+import { queryClient } from '@/lib/queryClient'
 import { SettingsProvider } from '@/providers/SettingsProvider'
 import { WindowManagerProvider } from '@/providers/WindowManagerProvider'
-import { DesktopShell } from '@/components/layout/DesktopShell'
-import { BootScreen } from '@/components/layout/BootScreen'
-import { queryClient } from '@/lib/queryClient'
 
 const ReactQueryDevtools = import.meta.env.DEV
   ? lazy(() =>
-    import('@tanstack/react-query-devtools').then((m) => ({ default: m.ReactQueryDevtools })),
-  )
+      import('@tanstack/react-query-devtools').then((m) => ({ default: m.ReactQueryDevtools })),
+    )
   : null
 
 /** Desktop + first-visit boot splash. */

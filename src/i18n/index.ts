@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
-import { useSettings, type Locale } from '@/providers/settings'
-import { messages, type MessageKey } from './messages'
+import { type Locale, useSettings } from '@/providers/settings'
+import { type MessageKey, messages } from './messages'
 
-export type { Locale }
 export { detectLocale } from '@/providers/settings'
+export type { Locale }
 
 export const LOCALES: Locale[] = ['en', 'es']
 
@@ -17,8 +17,5 @@ export function useT(): { locale: Locale; t: (key: MessageKey) => string } {
   const { locale } = useSettings()
   // Stable identity per locale so `t` is safe to pass to memoized children /
   // effect deps without re-triggering them every render.
-  return useMemo(
-    () => ({ locale, t: (key: MessageKey) => translate(locale, key) }),
-    [locale],
-  )
+  return useMemo(() => ({ locale, t: (key: MessageKey) => translate(locale, key) }), [locale])
 }

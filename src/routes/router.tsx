@@ -1,11 +1,7 @@
-/* eslint-disable react-refresh/only-export-components --
-   This is route configuration, not a component module; it intentionally exports
-   the `routes` array (consumed by tests) and the `router` instance. Fast Refresh
-   of components does not apply here. */
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, type ReactNode, Suspense } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router-dom'
-import { Win95Loader } from '@/components/win95'
 import App from '@/App'
+import { Win95Loader } from '@/components/win95'
 
 const NotFound = lazy(() => import('./not-found.route'))
 

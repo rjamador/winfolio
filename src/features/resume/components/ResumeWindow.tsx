@@ -1,6 +1,6 @@
 import { ExternalLink } from '@/components/win95'
-import { RESUME_PREVIEW_URL, RESUME_VIEW_URL } from '@/lib/config'
 import { useT } from '@/i18n'
+import { RESUME_PREVIEW_URL, RESUME_VIEW_URL } from '@/lib/config'
 
 /**
  * Résumé section: embeds the public Google Drive PDF preview (no Google login

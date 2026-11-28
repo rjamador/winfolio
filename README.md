@@ -20,16 +20,20 @@ React · TypeScript · Vite · Tailwind CSS · TanStack Query · Zod · react-rn
 ## Running locally
 
 ```bash
-pnpm install
-pnpm dev
+bun install
+bun run dev
 ```
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Start the dev server |
-| `pnpm build` | Type-check and build for production |
-| `pnpm test` | Run the test suite |
-| `pnpm lint` | Lint the codebase |
+| Command             | What it does                                        |
+| ------------------- | --------------------------------------------------- |
+| `bun run dev`       | Start the dev server                                |
+| `bun run build`     | Type-check and build for production                 |
+| `bun run test`      | Run the Vitest suite, including accessibility tests |
+| `bun run lint`      | Run Biome's linter                                  |
+| `bun run lint:fix`  | Apply safe lint fixes                               |
+| `bun run format`    | Format supported files in place                     |
+| `bun run check`     | Check lint, formatting, and import order            |
+| `bun run check:fix` | Format, organize imports, and apply safe lint fixes |
 
 ## Icon sources
 

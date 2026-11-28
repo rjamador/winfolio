@@ -1,10 +1,5 @@
 import { afterEach } from 'vitest'
-import {
-  isSoundEnabled,
-  playSound,
-  setSoundEnabled,
-  type SoundName,
-} from '@/lib/sounds'
+import { isSoundEnabled, playSound, type SoundName, setSoundEnabled } from '@/lib/sounds'
 
 afterEach(() => localStorage.clear())
 

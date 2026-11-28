@@ -1,8 +1,22 @@
-import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Dialog } from '@/components/win95/Dialog'
+import { useState } from 'react'
 import { Button95 } from '@/components/win95/Button95'
+import { Dialog } from '@/components/win95/Dialog'
+
+function DialogWithOpener() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Open
+      </button>
+      <Dialog open={open} title="Properties" onClose={() => setOpen(false)}>
+        Body
+      </Dialog>
+    </>
+  )
+}
 
 describe('Dialog', () => {
   it('exposes dialog role and modal semantics labelled by its title', () => {
@@ -57,22 +71,7 @@ describe('Dialog', () => {
 
   it('restores focus to the opener when closed', async () => {
     const user = userEvent.setup()
-
-    function Harness() {
-      const [open, setOpen] = useState(false)
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Open
-          </button>
-          <Dialog open={open} title="Properties" onClose={() => setOpen(false)}>
-            Body
-          </Dialog>
-        </>
-      )
-    }
-
-    render(<Harness />)
+    render(<DialogWithOpener />)
     const opener = screen.getByRole('button', { name: 'Open' })
     opener.focus()
     await user.click(opener)
