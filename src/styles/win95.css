@@ -50,8 +50,26 @@ button.bevel-no-press:active {
 /* Classic Win95 dotted focus rectangle, drawn inside the control's padding.
   Primitives opt in via :focus-visible to keep mouse clicks ring-free. */
 .focus-ring:focus-visible {
-  outline: 1px dotted var(--w95-text);
-  outline-offset: -4px;
+  outline: 2px dotted var(--w95-text);
+  outline-offset: -3px;
+}
+
+.desktop-icon-legible.focus-ring:focus-visible,
+.desktop-icon-legible .focus-ring:focus-visible {
+  outline: 2px solid var(--w95-light);
+  outline-offset: 1px;
+  box-shadow:
+    0 0 0 1px var(--w95-darkshadow),
+    0 0 0 4px var(--w95-darkshadow);
+}
+
+@media (forced-colors: active) {
+  .focus-ring:focus-visible,
+  .desktop-icon-legible.focus-ring:focus-visible,
+  .desktop-icon-legible .focus-ring:focus-visible {
+    outline: 2px solid Highlight;
+    box-shadow: none;
+  }
 }
 
 /* --- Radio button ---------------------------------------------------------- */
@@ -181,20 +199,15 @@ button.bevel-no-press:active {
   color: var(--w95-titlebar-text);
 }
 
+.win95-row-hover:hover:focus-visible {
+  outline-color: var(--w95-titlebar-text);
+}
+
 /* --- Touch targets --------------------------------------------------------- */
 
 /* On touch devices, grow the tiny controls to at least 24px (WCAG 2.5.8 AA)
    without changing the dense desktop (fine-pointer) look. */
 @media (pointer: coarse) {
-  .win95-titlebar {
-    height: 26px;
-  }
-
-  .win95-titlebar button {
-    width: 24px;
-    height: 24px;
-  }
-
   .focus-ring {
     min-height: 24px;
   }

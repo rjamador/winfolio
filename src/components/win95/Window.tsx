@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Rnd } from 'react-rnd'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { TitleBar } from './TitleBar'
@@ -70,12 +70,12 @@ export function Window({
   const floats = draggable && isDesktop
   const surfaceRef = useRef<HTMLElement>(null)
 
-  // Move focus into a freshly opened window so keyboard/SR users land inside it.
-  // `preventScroll` stops the browser from scrolling the desktop to reveal the
-  // window — which would shift every other window out of the visible area.
-  useEffect(() => {
-    surfaceRef.current?.focus({ preventScroll: true })
-  }, [])
+  useLayoutEffect(() => {
+    const surface = surfaceRef.current
+    if (active && surface && !surface.contains(document.activeElement)) {
+      surface.focus({ preventScroll: true })
+    }
+  }, [active])
 
   const surface = (
     <section
@@ -84,13 +84,16 @@ export function Window({
       tabIndex={-1}
       aria-label={title}
       onMouseDown={onFocus}
+      onFocus={(event) => {
+        if (!active && event.target !== event.currentTarget) onFocus?.()
+      }}
       className={clsx(
         // `relative` makes the window the containing block for any absolutely
         // positioned descendant (e.g. `sr-only` form inputs). Without it, on
         // mobile those inputs resolve against the desktop shell and get laid out
         // at the window's full horizontal offset in the carousel strip — far
         // off-screen — so focusing one scrolls the whole shell out of view.
-        'bevel-raised relative flex flex-col bg-w95-bg p-0.5 outline-none',
+        'bevel-raised focus-ring relative flex flex-col bg-w95-bg p-0.5',
         floats ? 'h-full w-full' : 'w-full',
         className,
       )}

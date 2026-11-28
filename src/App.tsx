@@ -2,8 +2,9 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense, useLayoutEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { BootScreen } from '@/components/layout/BootScreen'
-import { DesktopShell } from '@/components/layout/DesktopShell'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { useT } from '@/i18n'
 import { queryClient } from '@/lib/queryClient'
 import { SettingsProvider } from '@/providers/SettingsProvider'
 import type { Locale } from '@/providers/settings'
@@ -11,24 +12,40 @@ import { WindowManagerProvider } from '@/providers/WindowManagerProvider'
 import { parseRoute, pathForLocale } from '@/routes/paths'
 import { seoHead } from '@/seo'
 
+const DesktopShell = lazy(() =>
+  import('@/components/layout/DesktopShell').then((m) => ({ default: m.DesktopShell })),
+)
+
 const ReactQueryDevtools = import.meta.env.DEV
   ? lazy(() =>
       import('@tanstack/react-query-devtools').then((m) => ({ default: m.ReactQueryDevtools })),
     )
   : null
 
-/** Desktop + first-visit boot splash. */
+/** The splash covers the desktop chunk load on the home page. */
 function Shell() {
   const { pathname } = useLocation()
-  // Show the nostalgic boot on the home page. Direct links open the content immediately.
-  const [booting, setBooting] = useState(
-    () => import.meta.env.MODE !== 'test' && parseRoute(pathname).section === null,
-  )
+  const { t } = useT()
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const [skipped, setSkipped] = useState(false)
+  const home = parseRoute(pathname).section === null
+  const showBoot = home && !skipped && !prefersReducedMotion
 
   return (
     <WindowManagerProvider>
-      <DesktopShell />
-      {booting && <BootScreen onDone={() => setBooting(false)} />}
+      <Suspense
+        fallback={
+          showBoot ? (
+            <BootScreen onSkip={() => setSkipped(true)} />
+          ) : (
+            <p role="status" className="desktop-icon-legible p-4 text-w95-light">
+              {t('loader.pleaseWait')}
+            </p>
+          )
+        }
+      >
+        <DesktopShell announceStartup={showBoot} />
+      </Suspense>
     </WindowManagerProvider>
   )
 }

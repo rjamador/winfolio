@@ -1,4 +1,7 @@
 import { clsx } from 'clsx'
+import { useContext } from 'react'
+import { translate } from '@/i18n'
+import { SettingsContext } from '@/providers/settings'
 
 type TitleBarProps = {
   title: string
@@ -28,10 +31,11 @@ export function TitleBar({
   onMaximize,
   onClose,
 }: TitleBarProps) {
+  const locale = useContext(SettingsContext)?.locale ?? 'en'
   return (
     <div
       className={clsx(
-        'titlebar win95-titlebar h-[18px] select-none gap-1 px-0.5',
+        'titlebar win95-titlebar min-h-[26px] shrink-0 select-none gap-1 px-0.5',
         !active && 'titlebar--inactive',
       )}
     >
@@ -42,17 +46,17 @@ export function TitleBar({
 
       <div className="flex items-center gap-0.5">
         {onMinimize && (
-          <TitleBarButton label="Minimize" onClick={onMinimize}>
+          <TitleBarButton label={translate(locale, 'window.minimize')} onClick={onMinimize}>
             <span aria-hidden className="block h-px w-2 bg-w95-text" />
           </TitleBarButton>
         )}
         {onMaximize && (
-          <TitleBarButton label="Maximize" onClick={onMaximize}>
+          <TitleBarButton label={translate(locale, 'window.maximize')} onClick={onMaximize}>
             <span aria-hidden className="block h-2 w-2 border border-t-2 border-w95-text" />
           </TitleBarButton>
         )}
         {onClose && (
-          <TitleBarButton label="Close" onClick={onClose}>
+          <TitleBarButton label={translate(locale, 'window.close')} onClick={onClose}>
             <span aria-hidden className="text-[10px] font-bold leading-none">
               ✕
             </span>
@@ -80,7 +84,7 @@ function TitleBarButton({ label, onClick, children }: TitleBarButtonProps) {
         onClick()
       }}
       onMouseDown={(e) => e.stopPropagation()}
-      className="bevel-raised focus-ring flex h-4 w-4 items-center justify-center bg-w95-bg p-0 text-w95-text"
+      className="bevel-raised focus-ring flex size-6 items-center justify-center bg-w95-bg p-0 text-w95-text"
     >
       {children}
     </button>

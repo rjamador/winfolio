@@ -1,25 +1,9 @@
-import { useEffect } from 'react'
-import { useDismissableLayer } from '@/hooks/useDismissableLayer'
-
-const MENU_ITEM_SELECTOR = '[role="menuitem"]'
-
-/** Moves focus among a menu's `[role="menuitem"]` descendants (wraps at the ends). */
-function moveItemFocus(panel: HTMLElement, delta: 1 | -1 | 'home' | 'end') {
-  const items = Array.from(panel.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR))
-  if (items.length === 0) return
-  const current = items.indexOf(document.activeElement as HTMLElement)
-  const next =
-    delta === 'home'
-      ? 0
-      : delta === 'end'
-        ? items.length - 1
-        : (current + delta + items.length) % items.length
-  items[next]?.focus()
-}
+import { useMenu } from '@/hooks/useMenu'
 
 type StartMenuProps = {
   open: boolean
   onClose: () => void
+  label?: string
   /** Menu items (e.g. buttons/links). */
   children: React.ReactNode
   /** Text shown vertically on the navy side stripe. */
@@ -42,54 +26,30 @@ export function StartMenu({
   onClose,
   children,
   brand = 'Winfolio',
+  label = 'Start menu',
   triggerRef,
 }: StartMenuProps) {
-  const panelRef = useDismissableLayer<HTMLDivElement>({
-    onDismiss: onClose,
-    ignoreRef: triggerRef,
-    enabled: open,
-  })
-
-  // Opening the menu focuses its first item, matching the ARIA menu pattern.
-  useEffect(() => {
-    if (!open) return
-    panelRef.current?.querySelector<HTMLElement>(MENU_ITEM_SELECTOR)?.focus()
-  }, [open, panelRef])
+  const { menuRef, onKeyDown } = useMenu({ onClose, triggerRef, triggerToggles: true, open })
 
   if (!open) return null
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    const panel = panelRef.current
-    if (!panel) return
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      moveItemFocus(panel, 1)
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      moveItemFocus(panel, -1)
-    } else if (e.key === 'Home') {
-      e.preventDefault()
-      moveItemFocus(panel, 'home')
-    } else if (e.key === 'End') {
-      e.preventDefault()
-      moveItemFocus(panel, 'end')
-    }
-  }
-
   return (
     <div
-      ref={panelRef}
+      ref={menuRef}
       role="menu"
-      aria-label="Start menu"
-      onKeyDown={handleKeyDown}
+      tabIndex={-1}
+      aria-label={label}
+      onKeyDown={onKeyDown}
       className="bevel-raised flex w-full bg-w95-bg"
     >
-      <div className="flex w-6 items-end justify-center bg-w95-titlebar pb-2">
+      <div aria-hidden className="flex w-6 items-end justify-center bg-w95-titlebar pb-2">
         <span className="rotate-180 text-w95 font-bold text-w95-titlebar-text [writing-mode:vertical-rl]">
           {brand}
         </span>
       </div>
-      <ul className="flex min-w-40 flex-1 flex-col py-1">{children}</ul>
+      <ul role="none" className="flex min-w-40 flex-1 flex-col py-1">
+        {children}
+      </ul>
     </div>
   )
 }

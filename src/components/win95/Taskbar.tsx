@@ -44,6 +44,8 @@ export function Taskbar({
         ref={startButtonRef}
         onClick={onStartClick}
         aria-label={startLabel}
+        aria-haspopup="menu"
+        aria-expanded={startActive ?? false}
         pressable={false}
         className={clsx('font-bold', startActive && 'bevel-sunken')}
       >

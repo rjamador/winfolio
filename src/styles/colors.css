@@ -20,13 +20,13 @@
   /* Title bar */
   --w95-titlebar: #000080;
   /* active gradient start (navy) */
-  --w95-titlebar-active-end: #1084d0;
+  --w95-titlebar-active-end: #0d70b2;
   /* active gradient end (blue) */
   --w95-titlebar-inactive: #808080;
   /* inactive flat gray */
   --w95-titlebar-text: #ffffff;
   /* Dark enough to pass WCAG AA on the inactive gray bar while staying muted. */
-  --w95-titlebar-text-inactive: #2a2a2a;
+  --w95-titlebar-text-inactive: #121212;
 
   /* Text */
   --w95-text: #000000;

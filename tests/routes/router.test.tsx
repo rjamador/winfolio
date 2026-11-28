@@ -15,8 +15,7 @@ function renderApp(initialEntries: string[] = ['/']) {
 describe('routing', () => {
   it('deep-links to a section: /about opens the About window', async () => {
     renderApp(['/about'])
-    // Content windows open on load; the title bars expose Close controls.
-    expect((await screen.findAllByRole('button', { name: 'Close' })).length).toBeGreaterThan(0)
+    expect(await screen.findByRole('region', { name: 'About' })).toBeInTheDocument()
     // "About" appears in the desktop icon and the window title bar.
     expect(screen.getAllByText('About').length).toBeGreaterThan(1)
   })
@@ -31,7 +30,6 @@ describe('routing', () => {
     renderApp(['/'])
     await screen.findAllByRole('button', { name: 'Close' })
 
-    // Resume is on-demand — not part of the open-all set.
     expect(screen.queryByTitle('Résumé (PDF)')).not.toBeInTheDocument()
     await user.dblClick(screen.getByRole('button', { name: 'Resume' }))
     expect(await screen.findByTitle('Résumé (PDF)')).toBeInTheDocument()
@@ -53,7 +51,7 @@ describe('routing', () => {
       'https://www.ramador.dev/projects',
     )
 
-    await user.click(await screen.findByRole('radio', { name: 'Español' }))
+    await user.click(await screen.findByRole('link', { name: 'Español' }))
 
     expect(router.state.location).toMatchObject({
       pathname: '/es/projects',

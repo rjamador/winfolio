@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { DateTimeDialog } from '@/components/layout/DateTimeDialog'
 import { DesktopContextMenu } from '@/components/layout/DesktopContextMenu'
@@ -65,8 +65,6 @@ type AppDefinition = {
   icon: string
   width: number
   height: number
-  /** Whether this window opens automatically on first load (content sections). */
-  autoOpen: boolean
 }
 
 // `icon` is a PixelIcon semantic name (see PixelIcon's registry).
@@ -77,7 +75,6 @@ const APPS: AppDefinition[] = [
     icon: 'user',
     width: 440,
     height: 600,
-    autoOpen: true,
   },
   {
     id: 'projects',
@@ -85,7 +82,6 @@ const APPS: AppDefinition[] = [
     icon: 'folder',
     width: 380,
     height: 300,
-    autoOpen: true,
   },
   {
     id: 'stack',
@@ -93,7 +89,6 @@ const APPS: AppDefinition[] = [
     icon: 'laptop-code',
     width: 380,
     height: 320,
-    autoOpen: false,
   },
   {
     id: 'experience',
@@ -101,7 +96,6 @@ const APPS: AppDefinition[] = [
     icon: 'briefcase',
     width: 420,
     height: 380,
-    autoOpen: true,
   },
   {
     id: 'resume',
@@ -109,7 +103,6 @@ const APPS: AppDefinition[] = [
     icon: 'clipboard',
     width: 480,
     height: 600,
-    autoOpen: false,
   },
   {
     id: 'old-portfolio',
@@ -117,7 +110,6 @@ const APPS: AppDefinition[] = [
     icon: 'globe',
     width: 760,
     height: 560,
-    autoOpen: false,
   },
   {
     id: 'recycle-bin',
@@ -125,7 +117,6 @@ const APPS: AppDefinition[] = [
     icon: 'trash',
     width: 420,
     height: 300,
-    autoOpen: false,
   },
   {
     id: 'settings',
@@ -133,7 +124,6 @@ const APPS: AppDefinition[] = [
     icon: 'cog',
     width: 380,
     height: 440,
-    autoOpen: true,
   },
 ]
 
@@ -143,36 +133,17 @@ function titleKey(id: string): MessageKey {
 }
 
 const CASCADE_STEP = 28
+const CAROUSEL_ACTIVATION_THRESHOLD = 0.6
 
-// Initial layout: a 2-column grid with a small per-window jitter so the desktop
-const GRID_COLS = 2
-const GRID_BASE_X = 120
-const GRID_BASE_Y = 24
-const GRID_COL_GAP = 440
-const GRID_ROW_GAP = 290
-const GRID_JITTER = [
-  { dx: 0, dy: 0 },
-  { dx: 22, dy: -14 },
-  { dx: -16, dy: 18 },
-  { dx: 10, dy: 8 },
-] as const
-
-function gridPosition(index: number): { x: number; y: number } {
-  const col = index % GRID_COLS
-  const row = Math.floor(index / GRID_COLS)
-  const jitter = GRID_JITTER[index % GRID_JITTER.length] ?? GRID_JITTER[0]
-  return {
-    x: GRID_BASE_X + col * GRID_COL_GAP + jitter.dx,
-    y: GRID_BASE_Y + row * GRID_ROW_GAP + jitter.dy,
-  }
-}
+const WINDOW_BASE_X = 120
+const WINDOW_BASE_Y = 24
 
 // Keep a small gap between a spawned window and the desktop edges.
 const SAFE_MARGIN = 8
 
 /**
  * Clamp a window's spawn position so it sits fully inside the visible desktop
- * area. Fixed grid coordinates would otherwise push windows off-screen on small
+ * area. Fixed coordinates would otherwise push windows off-screen on small
  * desktops, causing the shell to scroll and clip the desktop icons. If a window
  * is larger than the area, it pins to the top-left margin so its title bar stays
  * reachable.
@@ -257,10 +228,13 @@ function WindowBody({ id, selectedId }: { id: string; selectedId: string | null 
   )
 }
 
+function TaskbarClock() {
+  return useTaskbarClock()
+}
+
 /** The faux Windows 95 desktop: wallpaper, icons, floating windows, taskbar. */
-export function DesktopShell() {
+export function DesktopShell({ announceStartup = false }: { announceStartup?: boolean }) {
   const wm = useWindowManager()
-  const clock = useTaskbarClock()
   const { t } = useT()
   const navigate = useLocalizedNavigate()
   const location = useLocation()
@@ -281,6 +255,7 @@ export function DesktopShell() {
   const [refreshing, setRefreshing] = useState(false)
   const scrollTargetRef = useRef<string | null>(null)
   const startButtonRef = useRef<HTMLButtonElement>(null)
+  const contextTriggerRef = useRef<HTMLElement | null>(null)
 
   const currentRoute = parseRoute(location.pathname)
   const otherLocale = currentRoute.locale === 'en' ? 'es' : 'en'
@@ -293,95 +268,61 @@ export function DesktopShell() {
   const windowsRef = useRef(wm.windows)
   const desktopRef = useRef<HTMLElement>(null)
   const carouselRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  const focusedIdRef = useRef(wm.focusedId)
+  useLayoutEffect(() => {
     windowsRef.current = wm.windows
-  }, [wm.windows])
+    focusedIdRef.current = wm.focusedId
+  }, [wm.windows, wm.focusedId])
 
-  // On first load, open the content windows in a jittered grid, then Settings
-  // last — right-anchored on desktop (clear of the info windows) and last in the
-  // mobile stack. Runs once; idempotent regardless.
-  const openedAllRef = useRef(false)
+  // Home opens About once. Shared URLs open just the requested app.
+  const initializedRef = useRef(false)
   useEffect(() => {
-    if (openedAllRef.current) return
-    openedAllRef.current = true
+    const initial = !initializedRef.current
+    initializedRef.current = true
+    if (initial && announceStartup) playSound('startup')
 
-    const deskWidth = desktopRef.current?.clientWidth || window.innerWidth
-    const deskHeight = desktopRef.current?.clientHeight || window.innerHeight
-
-    // Grid slots are fixed by each app's position among all non-Settings
-    // apps — not by index within the auto-open subset — so an app that isn't
-    // auto-open (e.g. Stack) just leaves its slot empty instead of shifting
-    // every app after it into the slot before it.
-    const gridEligibleApps = APPS.filter((app) => app.id !== 'settings')
-    const autoOpenApps = gridEligibleApps.filter((app) => app.autoOpen)
-    autoOpenApps.forEach((app) => {
-      const { x, y } = gridPosition(gridEligibleApps.indexOf(app))
-      const pos = clampToDesktop(x, y, app.width, app.height, deskWidth, deskHeight)
-      openWindow(buildPayload(app, pos.x, pos.y))
-    })
-
-    const settings = APPS.find((app) => app.id === 'settings')
-    if (settings) {
-      const anchorX = Math.max(GRID_BASE_X, deskWidth - settings.width - 24)
-      const pos = clampToDesktop(
-        anchorX,
-        GRID_BASE_Y,
-        settings.width,
-        settings.height,
-        deskWidth,
-        deskHeight,
-      )
-      openWindow(buildPayload(settings, pos.x, pos.y))
-    }
-  }, [openWindow])
-
-  // URL → window: opening is idempotent (openWindow focuses if already open).
-  // On-demand opens (e.g. Resume/Settings) cascade off the current window count.
-  useEffect(() => {
     const { section } = parseRoute(location.pathname)
-    if (!section) return
-    const app = APPS.find((a) => a.id === section)
-    if (!app) return
-    // Cascade on-demand opens off the icon column too, so they don't cover it.
+    const id = section ?? (initial ? 'about' : null)
+    const app = APPS.find((candidate) => candidate.id === id)
+    if (!app || focusedIdRef.current === app.id) return
+
+    scrollTargetRef.current = app.id
     const offset = windowsRef.current.length * CASCADE_STEP
     const deskWidth = desktopRef.current?.clientWidth || window.innerWidth
     const deskHeight = desktopRef.current?.clientHeight || window.innerHeight
     const pos = clampToDesktop(
-      GRID_BASE_X + offset,
-      GRID_BASE_Y + offset,
+      WINDOW_BASE_X + offset,
+      WINDOW_BASE_Y + offset,
       app.width,
       app.height,
       deskWidth,
       deskHeight,
     )
     openWindow(buildPayload(app, pos.x, pos.y))
-  }, [location.pathname, openWindow])
+  }, [announceStartup, location.pathname, openWindow])
 
-  // The mobile carousel's pages, in DOM/track order.
-  const mobilePages = wm.windows.filter((w) => !w.minimized)
+  // Visible windows are ordered by when they were opened.
+  const visibleWindows = wm.windows.filter((w) => !w.minimized)
 
-  // On mobile, scroll the target window's carousel page into view once it
-  // appears in the DOM (e.g. a Taskbar tap or icon launch). Uses a ref (not
-  // state) to avoid setState-in-effect. wm.windows in the deps guarantees the
-  // effect re-fires once a newly added/restored window is committed to DOM.
-  useEffect(() => {
-    const id = scrollTargetRef.current
-    if (!id || isDesktop) return
+  // Explicit navigation puts the active page on screen before keyboard input.
+  const wasDesktopRef = useRef(isDesktop)
+  useLayoutEffect(() => {
+    const wasDesktop = wasDesktopRef.current
+    wasDesktopRef.current = isDesktop
+    if (isDesktop) {
+      scrollTargetRef.current = null
+      return
+    }
+    const id = wasDesktop ? wm.focusedId : scrollTargetRef.current
+    if (!id || wm.focusedId !== id) return
     const el = document.getElementById(`window-${id}`)
     if (!el) return
     scrollTargetRef.current = null
-    // The first/last page align "start"/"end" (see the render below), not
-    // "center" like the rest — match that here or the scroll would overshoot
-    // and get yanked back by scroll-snap on release.
     const pages = wm.windows.filter((w) => !w.minimized)
     const index = pages.findIndex((w) => w.id === id)
     const inline = index <= 0 ? 'start' : index === pages.length - 1 ? 'end' : 'center'
-    el.scrollIntoView?.({
-      behavior: prefersReducedMotion ? 'instant' : 'smooth',
-      inline,
-      block: 'nearest',
-    })
-  }, [wm.windows, isDesktop, prefersReducedMotion])
+    el.scrollIntoView?.({ behavior: 'instant', inline, block: 'nearest' })
+  }, [wm.windows, wm.focusedId, isDesktop])
 
   // Mobile: the carousel is a horizontal scroll-snap strip (one window per
   // full-screen page). Swiping is the primary way to switch apps there, so an
@@ -396,7 +337,7 @@ export function DesktopShell() {
   // on every dispatch this effect itself causes — and a fresh observer always
   // re-sends its initial notification for whatever is currently in view, so
   // that reconnect would refire the callback and dispatch again, forever.
-  const mobileWindowIds = mobilePages.map((w) => w.id).join(',')
+  const mobileWindowIds = visibleWindows.map((w) => w.id).join(',')
   useEffect(() => {
     if (isDesktop) return
     const root = carouselRef.current
@@ -410,20 +351,20 @@ export function DesktopShell() {
         // than-the-root width). Picking the highest ratio — not just the
         // first match — always resolves to whichever is actually more in view.
         const winner = entries
-          .filter((entry) => entry.isIntersecting)
+          .filter((entry) => entry.intersectionRatio >= CAROUSEL_ACTIVATION_THRESHOLD)
           .reduce<IntersectionObserverEntry | null>(
             (best, entry) =>
               !best || entry.intersectionRatio > best.intersectionRatio ? entry : best,
             null,
           )
         const id = winner?.target.id.replace(/^window-/, '')
-        if (!id) return
+        if (!id || id === focusedIdRef.current) return
         focusWindowInView(id)
         if (id !== route.section && id !== 'settings') {
           navigate(`/${id}`, { replace: true })
         }
       },
-      { root, threshold: 0.6 },
+      { root, threshold: CAROUSEL_ACTIVATION_THRESHOLD },
     )
     for (const id of mobileWindowIds.split(',')) {
       const page = document.getElementById(`window-${id}`)
@@ -468,16 +409,17 @@ export function DesktopShell() {
   // entries (pressing Back would otherwise replay them and re-open windows).
   const openApp = (app: AppDefinition) => {
     setStartOpen(false)
-    const alreadyOpen = windowsRef.current.some((w) => w.id === app.id)
-    if (!alreadyOpen) playSound('open')
+    const existing = windowsRef.current.find((w) => w.id === app.id)
+    if (!existing) playSound('open')
+    if (app.id === currentRoute.section && existing) {
+      activateWindow(app.id)
+      return
+    }
+    if (app.id === wm.focusedId) focusWindowSurface(app.id)
     navigate(pathFor(app.id), { replace: true })
   }
 
   const focusWindow = (id: string) => {
-    // Un-minimizing a window is a "restore"; a plain refocus is silent.
-    if (windowsRef.current.find((w) => w.id === id)?.minimized) {
-      playSound('restore')
-    }
     wm.focusWindow(id)
     // Bringing Settings forward to change a preference keeps the shared page URL.
     if (id !== currentRoute.section && id !== 'settings') {
@@ -485,16 +427,39 @@ export function DesktopShell() {
     }
   }
 
-  const closeWindow = (id: string) => {
-    playSound('close')
-    wm.closeWindow(id)
-    if (currentRoute.section === id) navigate('/', { replace: true })
+  const focusWindowSurface = (id: string) => {
+    document.getElementById(`window-surface-${id}`)?.focus({ preventScroll: true })
   }
 
-  const minimizeWindow = (id: string) => {
-    playSound('minimize')
-    wm.minimizeWindow(id)
-    if (currentRoute.section === id) navigate('/', { replace: true })
+  const activateWindow = (id: string) => {
+    if (windowsRef.current.find((w) => w.id === id)?.minimized) playSound('restore')
+    if (wm.focusedId === id) focusWindowSurface(id)
+    else scrollTargetRef.current = id
+    focusWindow(id)
+  }
+
+  const hideWindow = (id: string, action: 'close' | 'minimize') => {
+    playSound(action)
+    if (action === 'close') wm.closeWindow(id)
+    else wm.minimizeWindow(id)
+
+    const next = wm.windows
+      .filter((w) => w.id !== id && !w.minimized)
+      .reduce<WindowState | undefined>(
+        (top, w) => (!top || w.zIndex > top.zIndex ? w : top),
+        undefined,
+      )
+    if (wm.focusedId === id) {
+      if (next) {
+        scrollTargetRef.current = next.id
+        focusWindowInView(next.id)
+      } else {
+        startButtonRef.current?.focus({ preventScroll: true })
+      }
+    }
+    if (currentRoute.section === id) {
+      navigate(next && next.id !== 'settings' ? pathFor(next.id) : '/', { replace: true })
+    }
   }
 
   const openSettings = () => {
@@ -515,12 +480,35 @@ export function DesktopShell() {
     window.setTimeout(() => setRefreshing(false), 120)
   }
 
-  // Right-click the bare desktop (not a window) to open the context menu.
+  const showContextMenu = (x: number, y: number, trigger: HTMLElement | null) => {
+    contextTriggerRef.current = trigger ?? startButtonRef.current
+    setStartOpen(false)
+    setContextMenu({ x, y })
+  }
+
   const handleDesktopContextMenu = (e: React.MouseEvent<HTMLElement>) => {
-    if (!isDesktop || !(e.target instanceof Element)) return
-    if (e.target.closest('.win95-window-rnd')) return
+    if (!isDesktop || !(e.target instanceof Element) || e.target.closest('.win95-window-rnd')) {
+      return
+    }
     e.preventDefault()
-    setContextMenu({ x: e.clientX, y: e.clientY })
+    const desktop = e.currentTarget.getBoundingClientRect()
+    const trigger = e.target.closest('button') ?? startButtonRef.current
+    showContextMenu(e.clientX - desktop.left, e.clientY - desktop.top, trigger)
+  }
+
+  const handleDesktopContextKey = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (
+      !isDesktop ||
+      !(e.target instanceof HTMLElement) ||
+      e.target.closest('.win95-window-rnd, [role="menu"]')
+    ) {
+      return
+    }
+    if (e.key !== 'ContextMenu' && !(e.shiftKey && e.key === 'F10')) return
+    e.preventDefault()
+    const desktop = e.currentTarget.getBoundingClientRect()
+    const target = e.target.getBoundingClientRect()
+    showContextMenu(target.left - desktop.left, target.bottom - desktop.top, e.target)
   }
 
   return (
@@ -534,6 +522,7 @@ export function DesktopShell() {
       <main
         ref={desktopRef}
         onContextMenu={handleDesktopContextMenu}
+        onKeyDown={handleDesktopContextKey}
         className={clsx(
           'relative flex-1',
           isDesktop ? 'overflow-hidden' : 'flex flex-col overflow-hidden',
@@ -567,7 +556,6 @@ export function DesktopShell() {
                   setSelectedIcon(app.id)
                 } else {
                   openApp(app)
-                  scrollTargetRef.current = app.id
                 }
               }}
               onDoubleClick={() => openApp(app)}
@@ -576,30 +564,28 @@ export function DesktopShell() {
         </div>
 
         {isDesktop ? (
-          wm.windows
-            .filter((w) => !w.minimized)
-            .map((w) => (
-              <Window
-                key={w.id}
-                id={`window-${w.id}`}
-                draggable
-                title={t(titleKey(w.id))}
-                icon={w.icon ? <PixelIcon name={w.icon} /> : undefined}
-                active={wm.focusedId === w.id}
-                x={w.x}
-                y={w.y}
-                width={w.width}
-                height={w.height}
-                zIndex={w.zIndex}
-                onFocus={() => focusWindow(w.id)}
-                onMinimize={() => minimizeWindow(w.id)}
-                onClose={() => closeWindow(w.id)}
-                onDragStop={(x, y) => wm.moveWindow(w.id, x, y)}
-                onResizeStop={(width, height, x, y) => wm.resizeWindow(w.id, width, height, x, y)}
-              >
-                <WindowBody id={w.id} selectedId={currentRoute.id} />
-              </Window>
-            ))
+          visibleWindows.map((w) => (
+            <Window
+              key={w.id}
+              id={`window-surface-${w.id}`}
+              draggable
+              title={t(titleKey(w.id))}
+              icon={w.icon ? <PixelIcon name={w.icon} /> : undefined}
+              active={wm.focusedId === w.id}
+              x={w.x}
+              y={w.y}
+              width={w.width}
+              height={w.height}
+              zIndex={w.zIndex}
+              onFocus={() => focusWindow(w.id)}
+              onMinimize={() => hideWindow(w.id, 'minimize')}
+              onClose={() => hideWindow(w.id, 'close')}
+              onDragStop={(x, y) => wm.moveWindow(w.id, x, y)}
+              onResizeStop={(width, height, x, y) => wm.resizeWindow(w.id, width, height, x, y)}
+            >
+              <WindowBody id={w.id} selectedId={currentRoute.id} />
+            </Window>
+          ))
         ) : (
           <div
             ref={carouselRef}
@@ -608,14 +594,15 @@ export function DesktopShell() {
               !prefersReducedMotion && 'snap-x snap-mandatory',
             )}
           >
-            {mobilePages.map((w, i) => {
+            {visibleWindows.map((w, i) => {
               const isActive = wm.focusedId === w.id
               const isFirst = i === 0
-              const isLast = i === mobilePages.length - 1
+              const isLast = i === visibleWindows.length - 1
               return (
                 <div
                   key={w.id}
                   id={`window-${w.id}`}
+                  inert={!isActive}
                   className={clsx(
                     'h-full shrink-0 py-2 motion-safe:transition-opacity motion-safe:duration-150',
                     carouselPageSizeClasses(isFirst, isLast),
@@ -632,13 +619,14 @@ export function DesktopShell() {
                   )}
                 >
                   <Window
+                    id={`window-surface-${w.id}`}
                     title={t(titleKey(w.id))}
                     icon={w.icon ? <PixelIcon name={w.icon} /> : undefined}
                     active={isActive}
                     className="h-full"
                     onFocus={() => focusWindow(w.id)}
-                    onMinimize={() => minimizeWindow(w.id)}
-                    onClose={() => closeWindow(w.id)}
+                    onMinimize={() => hideWindow(w.id, 'minimize')}
+                    onClose={() => hideWindow(w.id, 'close')}
                   >
                     <WindowBody id={w.id} selectedId={currentRoute.id} />
                   </Window>
@@ -655,6 +643,7 @@ export function DesktopShell() {
           <DesktopContextMenu
             x={contextMenu.x}
             y={contextMenu.y}
+            triggerRef={contextTriggerRef}
             onClose={() => setContextMenu(null)}
             onMinimizeAll={minimizeAllWindows}
             onRefresh={refreshDesktop}
@@ -671,17 +660,20 @@ export function DesktopShell() {
             !isDesktop && 'right-0',
           )}
         >
-          <StartMenu open onClose={() => setStartOpen(false)} triggerRef={startButtonRef}>
+          <StartMenu
+            open
+            label={t('start.menu')}
+            onClose={() => setStartOpen(false)}
+            triggerRef={startButtonRef}
+          >
             {/* Recycle Bin is a desktop-only icon (authentic), not a Start item. */}
             {APPS.filter((app) => app.id !== 'recycle-bin').map((app) => (
               <li key={app.id} role="none">
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => {
-                    openApp(app)
-                    if (!isDesktop) scrollTargetRef.current = app.id
-                  }}
+                  tabIndex={-1}
+                  onClick={() => openApp(app)}
                   className="win95-row-hover focus-ring flex w-full items-center gap-2 px-3 py-1 text-left"
                 >
                   <PixelIcon name={app.icon} />
@@ -696,6 +688,7 @@ export function DesktopShell() {
               <button
                 type="button"
                 role="menuitem"
+                tabIndex={-1}
                 onClick={() => {
                   setStartOpen(false)
                   playSound('ding')
@@ -739,7 +732,7 @@ export function DesktopShell() {
             {isDesktop && <SystemTray />}
           </>
         }
-        clock={clock}
+        clock={<TaskbarClock />}
         onClockActivate={isDesktop ? () => setDateTimeOpen(true) : undefined}
         clockLabel={t('datetime.title')}
       >
@@ -752,6 +745,7 @@ export function DesktopShell() {
               pressable={false}
               compact={!isDesktop}
               aria-label={title}
+              aria-pressed={active}
               className={clsx(
                 active && 'bevel-sunken',
                 // Desktop: share width, cap, and truncate. + left-aligned icon/label.
@@ -760,10 +754,9 @@ export function DesktopShell() {
               )}
               onClick={() => {
                 if (w.minimized || wm.focusedId !== w.id) {
-                  focusWindow(w.id)
-                  if (!isDesktop) scrollTargetRef.current = w.id
+                  activateWindow(w.id)
                 } else {
-                  minimizeWindow(w.id)
+                  hideWindow(w.id, 'minimize')
                 }
               }}
             >

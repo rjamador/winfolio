@@ -45,6 +45,7 @@ export function OldPortfolioWindow() {
           </div>
         )}
         <iframe
+          loading="lazy"
           key={reloadKey}
           title={t('oldPortfolio.frameTitle')}
           src={OLD_PORTFOLIO_URL}

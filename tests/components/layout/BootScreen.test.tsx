@@ -1,16 +1,21 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { BootScreen } from '@/components/layout/BootScreen'
 import { SettingsProvider } from '@/providers/SettingsProvider'
 
 describe('BootScreen', () => {
-  it('shows a progress bar and calls onDone after loading', async () => {
-    const onDone = vi.fn()
+  it('announces loading and allows skipping with the keyboard', async () => {
+    const user = userEvent.setup()
+    const onSkip = vi.fn()
     render(
       <SettingsProvider>
-        <BootScreen onDone={onDone} durationMs={100} />
+        <BootScreen onSkip={onSkip} />
       </SettingsProvider>,
     )
-    expect(screen.getByRole('progressbar')).toBeInTheDocument()
-    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(screen.getByRole('status')).toHaveTextContent('Starting')
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Skip animation' })).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(onSkip).toHaveBeenCalledOnce()
   })
 })

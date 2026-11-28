@@ -23,7 +23,11 @@ export function DesktopIcon({
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={(event) => {
+        // A keyboard or assistive-technology click activates the shortcut.
+        if (event.detail === 0 && onDoubleClick) onDoubleClick()
+        else onClick?.()
+      }}
       onDoubleClick={onDoubleClick}
       aria-label={label}
       aria-pressed={selected}

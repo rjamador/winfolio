@@ -58,6 +58,9 @@ export function windowManagerReducer(
         focusedId: state.focusedId === action.id ? null : state.focusedId,
       }
     case 'FOCUS':
+      if (state.focusedId === action.id || !state.windows.some((w) => w.id === action.id)) {
+        return state
+      }
       return {
         ...state,
         focusedId: action.id,

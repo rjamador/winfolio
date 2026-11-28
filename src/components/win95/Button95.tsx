@@ -15,6 +15,9 @@ type Button95Common = {
 
 type Button95AsButton = Button95Common & {
   href?: undefined
+  'aria-haspopup'?: 'menu'
+  'aria-expanded'?: boolean
+  'aria-pressed'?: boolean
   onClick?: () => void
   type?: 'button' | 'submit'
   ref?: React.Ref<HTMLButtonElement>
@@ -82,7 +85,14 @@ export function Button95(props: Button95Props) {
     )
   }
 
-  const { onClick, type = 'button', ref } = props
+  const {
+    onClick,
+    type = 'button',
+    ref,
+    'aria-haspopup': ariaHasPopup,
+    'aria-expanded': ariaExpanded,
+    'aria-pressed': ariaPressed,
+  } = props
   return (
     <button
       ref={ref}
@@ -90,6 +100,9 @@ export function Button95(props: Button95Props) {
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
+      aria-haspopup={ariaHasPopup}
+      aria-expanded={ariaExpanded}
+      aria-pressed={ariaPressed}
       className={sharedClassName}
     >
       {children}
