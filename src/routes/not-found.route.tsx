@@ -1,12 +1,12 @@
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Button95, PixelIcon } from '@/components/win95'
 import { useT } from '@/i18n'
 import { playSound } from '@/lib/sounds'
+import { useLocalizedNavigate } from './useLocalizedNavigate'
 
 /** Themed 404 shown for unknown paths, centered over the desktop. */
 export default function NotFound() {
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
   const { t } = useT()
 
   // The alert "ding" when the themed 404 appears.

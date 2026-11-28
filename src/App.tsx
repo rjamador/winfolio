@@ -1,11 +1,15 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useLayoutEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { BootScreen } from '@/components/layout/BootScreen'
 import { DesktopShell } from '@/components/layout/DesktopShell'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
 import { queryClient } from '@/lib/queryClient'
 import { SettingsProvider } from '@/providers/SettingsProvider'
+import type { Locale } from '@/providers/settings'
 import { WindowManagerProvider } from '@/providers/WindowManagerProvider'
+import { parseRoute, pathForLocale } from '@/routes/paths'
+import { seoHead } from '@/seo'
 
 const ReactQueryDevtools = import.meta.env.DEV
   ? lazy(() =>
@@ -27,10 +31,27 @@ function Shell() {
 }
 
 function App() {
+  const { pathname, search, hash } = useLocation()
+  const navigate = useNavigate()
+  const { locale } = parseRoute(pathname)
+
+  useLayoutEffect(() => {
+    const head = document.head
+    head.querySelectorAll('[data-winfolio-seo]').forEach((node) => {
+      node.remove()
+    })
+    head.insertAdjacentHTML('beforeend', seoHead(pathname))
+  }, [pathname])
+
+  const changeLocale = (next: Locale) => {
+    if (next === locale) return
+    void navigate(pathForLocale(pathname, next) + search + hash, { replace: true })
+  }
+
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <SettingsProvider>
+        <SettingsProvider routeLocale={locale} onLocaleChange={changeLocale}>
           <Shell />
         </SettingsProvider>
         {ReactQueryDevtools && (

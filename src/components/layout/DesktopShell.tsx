@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { DateTimeDialog } from '@/components/layout/DateTimeDialog'
 import { DesktopContextMenu } from '@/components/layout/DesktopContextMenu'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
@@ -26,6 +26,8 @@ import { useT } from '@/i18n'
 import type { MessageKey } from '@/i18n/messages'
 import { playSound } from '@/lib/sounds'
 import { useWindowManager, type WindowState } from '@/providers/windowManager'
+import { parseRoute } from '@/routes/paths'
+import { useLocalizedNavigate } from '@/routes/useLocalizedNavigate'
 
 // Feature window bodies are lazy-loaded so each ships as its own chunk.
 const AboutWindow = lazy(() => import('@/features/about').then((m) => ({ default: m.AboutWindow })))
@@ -190,15 +192,6 @@ function clampToDesktop(
   }
 }
 
-/** Parses a pathname into the section id and optional sub-id (e.g. project id). */
-function parseRoute(pathname: string): {
-  section: string | null
-  id: string | null
-} {
-  const segments = pathname.split('/').filter(Boolean)
-  return { section: segments[0] ?? null, id: segments[1] ?? null }
-}
-
 function buildPayload(app: AppDefinition, x: number, y: number): Omit<WindowState, 'zIndex'> {
   return {
     id: app.id,
@@ -268,7 +261,7 @@ export function DesktopShell() {
   const wm = useWindowManager()
   const clock = useTaskbarClock()
   const { t } = useT()
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
   const location = useLocation()
   const isDesktop = useMediaQuery(DESKTOP_QUERY)
   const prefersReducedMotion = usePrefersReducedMotion()
@@ -423,11 +416,9 @@ export function DesktopShell() {
         const id = winner?.target.id.replace(/^window-/, '')
         if (!id) return
         focusWindowInView(id)
-        const path =
-          id === 'projects' && route.section === 'projects' && route.id
-            ? `/projects/${route.id}`
-            : `/${id}`
-        navigate(path, { replace: true })
+        if (id !== route.section && id !== 'settings') {
+          navigate(`/${id}`, { replace: true })
+        }
       },
       { root, threshold: 0.6 },
     )
@@ -485,7 +476,10 @@ export function DesktopShell() {
       playSound('restore')
     }
     wm.focusWindow(id)
-    navigate(pathFor(id), { replace: true })
+    // Bringing Settings forward to change a preference keeps the shared page URL.
+    if (id !== currentRoute.section && id !== 'settings') {
+      navigate(pathFor(id), { replace: true })
+    }
   }
 
   const closeWindow = (id: string) => {

@@ -5,8 +5,6 @@ import { type MessageKey, messages } from './messages'
 export { detectLocale } from '@/providers/settings'
 export type { Locale }
 
-export const LOCALES: Locale[] = ['en', 'es']
-
 /** Translates a key for an explicit locale. */
 export function translate(locale: Locale, key: MessageKey): string {
   return messages[locale][key] ?? messages.en[key] ?? key

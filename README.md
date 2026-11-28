@@ -10,7 +10,7 @@ Start menu, a taskbar clock, and a few nostalgic touches.
 - Draggable, resizable windows with a working taskbar and Start menu
 - Projects pulled live from the GitHub API
 - Theming: pick a desktop color and text size (saved in your browser)
-- English / Spanish, with browser-language detection
+- English and Spanish URLs, with browser-language detection on the home page
 - Keyboard accessible and responsive down to mobile
 
 ## Stack
@@ -28,12 +28,16 @@ bun run dev
 | ------------------- | --------------------------------------------------- |
 | `bun run dev`       | Start the dev server                                |
 | `bun run build`     | Type-check and build for production                 |
-| `bun run test`      | Run the Vitest suite, including accessibility tests |
+| `bun run test`      | Run the Vitest suite                                |
 | `bun run lint`      | Run Biome's linter                                  |
 | `bun run lint:fix`  | Apply safe lint fixes                               |
 | `bun run format`    | Format supported files in place                     |
 | `bun run check`     | Check lint, formatting, and import order            |
 | `bun run check:fix` | Format, organize imports, and apply safe lint fixes |
+
+The production build generates localized HTML for `/` and `/es/` and their
+public sections. Each language has its own canonical URL, social metadata,
+structured data, and alternate links. The sitemap is published at `/sitemap.xml`.
 
 ## Icon sources
 

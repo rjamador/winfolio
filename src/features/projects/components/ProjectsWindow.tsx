@@ -1,6 +1,6 @@
-import { useNavigate } from 'react-router-dom'
 import { Button95, ExternalLink, Pill, PixelIcon, Win95Loader } from '@/components/win95'
 import { useT } from '@/i18n'
+import { useLocalizedNavigate } from '@/routes/useLocalizedNavigate'
 import type { Project } from '../api/schemas'
 import { useProject, useProjects } from '../hooks/useProjects'
 
@@ -16,7 +16,7 @@ export function ProjectsWindow({ selectedId }: ProjectsWindowProps) {
 }
 
 function ProjectList() {
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
   const { t } = useT()
   const { data, isPending, isError } = useProjects()
 
@@ -53,7 +53,7 @@ function ProjectList() {
 }
 
 function ProjectDetail({ id }: { id: string }) {
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
   const { t } = useT()
   const { data: project, isPending, isError } = useProject(id)
 

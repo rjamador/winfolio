@@ -1,5 +1,5 @@
 import { lazy, type ReactNode, Suspense } from 'react'
-import { createBrowserRouter, type RouteObject } from 'react-router-dom'
+import type { RouteObject } from 'react-router-dom'
 import App from '@/App'
 import { Win95Loader } from '@/components/win95'
 
@@ -17,6 +17,20 @@ const withSuspense = (el: ReactNode) => (
   </Suspense>
 )
 
+const sectionRoutes: RouteObject[] = [
+  { index: true, element: null },
+  { path: 'about', element: null },
+  { path: 'projects', element: null },
+  { path: 'projects/:id', element: null },
+  { path: 'stack', element: null },
+  { path: 'experience', element: null },
+  { path: 'resume', element: null },
+  { path: 'old-portfolio', element: null },
+  { path: 'recycle-bin', element: null },
+  { path: 'settings', element: null },
+  { path: '*', element: withSuspense(<NotFound />) },
+]
+
 /**
  * Route tree (library mode — declarative, no framework loaders).
  *
@@ -28,20 +42,6 @@ export const routes: RouteObject[] = [
   {
     path: '/',
     element: <App />,
-    children: [
-      { index: true, element: null },
-      { path: 'about', element: null },
-      { path: 'projects', element: null },
-      { path: 'projects/:id', element: null },
-      { path: 'stack', element: null },
-      { path: 'experience', element: null },
-      { path: 'resume', element: null },
-      { path: 'old-portfolio', element: null },
-      { path: 'recycle-bin', element: null },
-      { path: 'settings', element: null },
-      { path: '*', element: withSuspense(<NotFound />) },
-    ],
+    children: [...sectionRoutes, { path: 'es', caseSensitive: true, children: sectionRoutes }],
   },
 ]
-
-export const router = createBrowserRouter(routes)
