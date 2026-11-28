@@ -3,6 +3,21 @@
 
 <head>
   <meta charset="UTF-8" />
+  <!-- Choose the desktop before the first paint. The HTML stays visible in
+       reading mode and in browsers that do not execute JavaScript. -->
+  <style>
+    html[data-winfolio-view="desktop"] {
+      background: #000080;
+    }
+
+    html[data-winfolio-view="desktop"] #root > .reader {
+      display: none;
+    }
+  </style>
+  <script>
+    const view = new URLSearchParams(window.location.search).get('view')
+    document.documentElement.dataset.winfolioView = view === 'read' ? 'read' : 'desktop'
+  </script>
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -29,6 +44,16 @@
 
 <body>
   <div id="root"></div>
+  <script>
+    if (document.documentElement.dataset.winfolioView === 'read') {
+      for (const link of document.querySelectorAll('#root > .reader a[href^="/"]:not([data-open-desktop])')) {
+        const url = new URL(link.href)
+        if (url.origin !== window.location.origin) continue
+        url.searchParams.set('view', 'read')
+        link.href = url.href
+      }
+    }
+  </script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 
