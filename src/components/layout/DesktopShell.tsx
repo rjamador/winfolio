@@ -87,8 +87,8 @@ const APPS: AppDefinition[] = [
     id: 'stack',
     title: 'Stack',
     icon: 'laptop-code',
-    width: 380,
-    height: 320,
+    width: 400,
+    height: 572,
   },
   {
     id: 'experience',
@@ -290,16 +290,20 @@ export function DesktopShell({ announceStartup = false }: { announceStartup?: bo
     const offset = windowsRef.current.length * CASCADE_STEP
     const deskWidth = desktopRef.current?.clientWidth || window.innerWidth
     const deskHeight = desktopRef.current?.clientHeight || window.innerHeight
+    const height =
+      app.id === 'stack' && isDesktop
+        ? Math.min(app.height, Math.max(120, deskHeight - 2 * SAFE_MARGIN))
+        : app.height
     const pos = clampToDesktop(
       WINDOW_BASE_X + offset,
       WINDOW_BASE_Y + offset,
       app.width,
-      app.height,
+      height,
       deskWidth,
       deskHeight,
     )
-    openWindow(buildPayload(app, pos.x, pos.y))
-  }, [announceStartup, location.pathname, openWindow])
+    openWindow(buildPayload({ ...app, height }, pos.x, pos.y))
+  }, [announceStartup, isDesktop, location.pathname, openWindow])
 
   // Visible windows are ordered by when they were opened.
   const visibleWindows = wm.windows.filter((w) => !w.minimized)

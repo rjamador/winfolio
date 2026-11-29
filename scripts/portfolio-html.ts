@@ -4,7 +4,7 @@ import {
   PROJECT_PAGES,
   projectSource,
 } from '../src/features/projects/api/catalog.ts'
-import { TECHNOLOGIES } from '../src/features/stack/components/technologies.ts'
+import { STACK_GROUPS } from '../src/features/stack/components/technologies.ts'
 import { type MessageKey, messages } from '../src/i18n/messages.ts'
 import {
   OLD_PORTFOLIO_URL,
@@ -122,7 +122,9 @@ export function portfolioHtml(page: ReturnType<typeof seoFor>): string {
     ).join('')
   } else if (path === '/stack') {
     content =
-      list(TECHNOLOGIES.map(html)) +
+      STACK_GROUPS.map(({ title, technologies }) =>
+        section(copy[title], list(technologies.map(html))),
+      ).join('') +
       section(
         es ? 'Proyectos que usan estas tecnologías' : 'Projects using these technologies',
         featuredLinks,

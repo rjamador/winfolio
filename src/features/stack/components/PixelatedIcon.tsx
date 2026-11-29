@@ -15,7 +15,7 @@ type PixelatedIconProps = {
  * keeping the brand colors. The source SVG is rendered hidden just to read its
  * markup.
  */
-export function PixelatedIcon({ Icon, size = 36, resolution = 18 }: PixelatedIconProps) {
+export function PixelatedIcon({ Icon, size = 36, resolution = 30 }: PixelatedIconProps) {
   const sourceRef = useRef<HTMLSpanElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const source = useMemo(

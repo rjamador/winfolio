@@ -1,11 +1,23 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { StackWindow } from '@/features/stack/components/StackWindow'
+import { SettingsProvider } from '@/providers/SettingsProvider'
 
-describe('StackWindow', () => {
-  it('renders the tech tiles with labels', () => {
-    render(<StackWindow />)
-    expect(screen.getByText('React')).toBeInTheDocument()
-    expect(screen.getByText('Flutter')).toBeInTheDocument()
-    expect(screen.getByText('SQL Server')).toBeInTheDocument()
-  })
+it('lists the technologies under their respective categories', () => {
+  render(
+    <SettingsProvider routeLocale="en">
+      <StackWindow />
+    </SettingsProvider>,
+  )
+
+  const groups = {
+    Languages: ['TypeScript', 'Go', 'C#'],
+    Frontend: ['React'],
+    Backend: ['Bun', 'Fiber', '.NET Core'],
+    Databases: ['SQL Server', 'PostgreSQL'],
+  }
+
+  for (const [name, technologies] of Object.entries(groups)) {
+    const group = within(screen.getByRole('region', { name }))
+    expect(group.getAllByRole('listitem').map((item) => item.textContent)).toEqual(technologies)
+  }
 })
