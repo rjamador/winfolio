@@ -17,6 +17,8 @@ type WindowProps = {
   className?: string
   /** Enables react-rnd drag/resize on desktop. Requires position props. */
   draggable?: boolean
+  /** Keeps the same window mounted while the desktop switches layouts. */
+  layout?: 'desktop' | 'mobile'
   x?: number
   y?: number
   width?: number
@@ -34,12 +36,12 @@ const MIN_WIDTH = 240
 const MIN_HEIGHT = 120
 
 /** Breakpoint at which windows become draggable/resizable (see also DesktopShell). */
-export const DESKTOP_QUERY = '(min-width: 1024px)'
+export const DESKTOP_QUERY = '(min-width: 1024px) and (min-height: 520px)'
 
 /**
  * A Win95 window: raised surface with a TitleBar and a scrollable content area.
  *
- * On desktop (≥1024px), when `draggable` is set with position props, it is
+ * On desktop, when `draggable` is set with position props, it is
  * draggable (by the title bar) and resizable via react-rnd. On smaller screens
  * — or when not draggable — it renders full-bleed in normal flow.
  */
@@ -55,6 +57,7 @@ export function Window({
   onFocus,
   className,
   draggable = false,
+  layout,
   x = 0,
   y = 0,
   width,
@@ -67,7 +70,7 @@ export function Window({
   onResizeStop,
 }: WindowProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY)
-  const floats = draggable && isDesktop
+  const floats = draggable && (layout ? layout === 'desktop' : isDesktop)
   const surfaceRef = useRef<HTMLElement>(null)
 
   useLayoutEffect(() => {
@@ -110,18 +113,24 @@ export function Window({
     </section>
   )
 
-  if (!floats) return surface
+  if (!floats && !(draggable && layout === 'mobile')) return surface
 
   return (
     <Rnd
-      className="win95-window-rnd"
+      className={floats ? 'win95-window-rnd pointer-events-auto' : undefined}
       bounds={bounds}
       dragHandleClassName="win95-titlebar"
-      position={{ x, y }}
-      size={{ width: width ?? minWidth, height: height ?? minHeight }}
-      minWidth={minWidth}
-      minHeight={minHeight}
-      style={{ zIndex }}
+      disableDragging={!floats}
+      enableResizing={floats}
+      position={floats ? { x, y } : { x: 0, y: 0 }}
+      size={
+        floats
+          ? { width: width ?? minWidth, height: height ?? minHeight }
+          : { width: '100%', height: '100%' }
+      }
+      minWidth={floats ? minWidth : undefined}
+      minHeight={floats ? minHeight : undefined}
+      style={floats ? { zIndex } : undefined}
       onDragStop={(_e, d) => onDragStop?.(d.x, d.y)}
       onResizeStop={(_e, _dir, ref, _delta, pos) =>
         onResizeStop?.(ref.offsetWidth, ref.offsetHeight, pos.x, pos.y)

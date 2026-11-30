@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, assert, vi } from 'vitest'
@@ -21,6 +21,27 @@ function useDesktopViewport() {
     ...matchMedia(query),
     matches: query === DESKTOP_QUERY,
   }))
+}
+
+function mockResponsiveViewport() {
+  const media = new EventTarget()
+  let matches = true
+  const matchMedia = window.matchMedia.bind(window)
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+    if (query !== DESKTOP_QUERY) return matchMedia(query)
+    return Object.assign(media, {
+      media: query,
+      matches,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    })
+  })
+  return (desktop: boolean) => {
+    matches = desktop
+    Object.assign(media, { matches })
+    act(() => media.dispatchEvent(new Event('change')))
+  }
 }
 
 describe('DesktopShell', () => {
@@ -53,6 +74,56 @@ describe('DesktopShell', () => {
     resume.focus()
     await user.keyboard(key)
     expect(await screen.findByRole('region', { name: 'Resume' })).toHaveFocus()
+  })
+
+  it('only drops desktop shortcuts into free grid cells', async () => {
+    useDesktopViewport()
+    renderApp()
+    const about = await screen.findByRole('region', { name: 'About' })
+    const launcher = within(screen.getByRole('main'))
+    const icon = launcher.getByRole('button', { name: 'Stack' })
+    const projects = launcher.getByRole('button', { name: 'Projects' })
+    expect(icon).toHaveStyle({ gridColumn: '1', gridRow: '3' })
+
+    fireEvent.pointerDown(icon, { button: 0, pointerId: 1, clientX: 20, clientY: 192 })
+    fireEvent.pointerMove(icon, { pointerId: 1, clientX: 20, clientY: 108 })
+    fireEvent.pointerUp(icon, { pointerId: 1, clientX: 20, clientY: 108 })
+    expect(icon).toHaveStyle({ gridColumn: '1', gridRow: '3' })
+    expect(projects).toHaveStyle({ gridColumn: '1', gridRow: '2' })
+
+    fireEvent.pointerDown(icon, { button: 0, pointerId: 1, clientX: 20, clientY: 192 })
+    fireEvent.pointerMove(icon, { pointerId: 1, clientX: 151, clientY: 205 })
+    fireEvent.pointerUp(icon, { pointerId: 1, clientX: 151, clientY: 205 })
+    expect(icon).toHaveStyle({ gridColumn: '2', gridRow: '3' })
+    fireEvent.click(icon, { detail: 1 })
+    fireEvent.doubleClick(icon, { detail: 2 })
+    expect(about).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Stack' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the active window, focused control, and icon placement when switching layouts', async () => {
+    const setDesktop = mockResponsiveViewport()
+    const user = userEvent.setup()
+    renderApp()
+    await screen.findByRole('region', { name: 'About' })
+    const icon = within(screen.getByRole('main')).getByRole('button', { name: 'Resume' })
+    icon.focus()
+    await user.keyboard('{Shift>}{ArrowRight}{/Shift}{Enter}')
+    expect(icon).toHaveStyle({ gridColumn: '2', gridRow: '5' })
+    const resume = await screen.findByRole('region', { name: 'Resume' })
+    const frame = await within(resume).findByTitle('Résumé (PDF)')
+    const close = within(resume).getByRole('button', { name: 'Close' })
+    close.focus()
+
+    setDesktop(false)
+    expect(screen.getByRole('region', { name: 'Resume' })).toBe(resume)
+    expect(within(resume).getByTitle('Résumé (PDF)')).toBe(frame)
+    expect(close).toHaveFocus()
+    expect(icon.style.gridColumn).toBe('')
+
+    setDesktop(true)
+    expect(icon).toHaveStyle({ gridColumn: '2', gridRow: '5' })
+    expect(close).toHaveFocus()
   })
 
   it('moves focus within Start and returns it on Escape', async () => {

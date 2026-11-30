@@ -3,14 +3,13 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { DateTimeDialog } from '@/components/layout/DateTimeDialog'
 import { DesktopContextMenu } from '@/components/layout/DesktopContextMenu'
+import { DesktopShortcuts } from '@/components/layout/DesktopShortcuts'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
 import { ShutDownScreen } from '@/components/layout/ShutDownScreen'
 import { SystemTray } from '@/components/layout/SystemTray'
 import {
   Button95,
   DESKTOP_QUERY,
-  DesktopIcon,
-  DesktopIconArt,
   MessageBox,
   PixelIcon,
   StartMenu,
@@ -208,6 +207,17 @@ function carouselPageSnapClass(isFirst: boolean, isLast: boolean): string {
   return 'snap-center'
 }
 
+function alignCarouselPage(root: HTMLElement, id: string) {
+  const page = document.getElementById(`window-${id}`)
+  if (!page || page.parentElement !== root) return
+  const inline = !page.previousElementSibling
+    ? 'start'
+    : !page.nextElementSibling
+      ? 'end'
+      : 'center'
+  page.scrollIntoView?.({ behavior: 'instant', inline, block: 'nearest' })
+}
+
 /** Renders a feature window body, isolated by an error boundary + lazy Suspense. */
 function WindowBody({ id, selectedId }: { id: string; selectedId: string | null }) {
   const { t } = useT()
@@ -243,6 +253,7 @@ export function DesktopShell({ announceStartup = false }: { announceStartup?: bo
   useDesktopClickSound()
   const [startOpen, setStartOpen] = useState(false)
   const [selectedIcon, setSelectedIcon] = useState<string | null>(null)
+  const [desktopSize, setDesktopSize] = useState<{ width: number; height: number } | null>(null)
   // Easter-egg UI state: shutdown flow, the date/time dialog, and the desktop
   // right-click menu position.
   const [shutdown, setShutdown] = useState<'idle' | 'confirm' | 'down'>('idle')
@@ -264,7 +275,7 @@ export function DesktopShell({ announceStartup = false }: { announceStartup?: bo
   // Stable actions + a ref to the latest windows, so effects can depend on just
   // these functions instead of the whole `wm` object (which changes identity on
   // every window move/resize/focus and would make effects over-fire).
-  const { openWindow, moveWindow, focusWindow: focusWindowInView } = wm
+  const { openWindow, focusWindow: focusWindowInView } = wm
   const windowsRef = useRef(wm.windows)
   const desktopRef = useRef<HTMLElement>(null)
   const carouselRef = useRef<HTMLDivElement>(null)
@@ -288,22 +299,8 @@ export function DesktopShell({ announceStartup = false }: { announceStartup?: bo
 
     scrollTargetRef.current = app.id
     const offset = windowsRef.current.length * CASCADE_STEP
-    const deskWidth = desktopRef.current?.clientWidth || window.innerWidth
-    const deskHeight = desktopRef.current?.clientHeight || window.innerHeight
-    const height =
-      app.id === 'stack' && isDesktop
-        ? Math.min(app.height, Math.max(120, deskHeight - 2 * SAFE_MARGIN))
-        : app.height
-    const pos = clampToDesktop(
-      WINDOW_BASE_X + offset,
-      WINDOW_BASE_Y + offset,
-      app.width,
-      height,
-      deskWidth,
-      deskHeight,
-    )
-    openWindow(buildPayload({ ...app, height }, pos.x, pos.y))
-  }, [announceStartup, isDesktop, location.pathname, openWindow])
+    openWindow(buildPayload(app, WINDOW_BASE_X + offset, WINDOW_BASE_Y + offset))
+  }, [announceStartup, location.pathname, openWindow])
 
   // Visible windows are ordered by when they were opened.
   const visibleWindows = wm.windows.filter((w) => !w.minimized)
@@ -319,14 +316,18 @@ export function DesktopShell({ announceStartup = false }: { announceStartup?: bo
     }
     const id = wasDesktop ? wm.focusedId : scrollTargetRef.current
     if (!id || wm.focusedId !== id) return
-    const el = document.getElementById(`window-${id}`)
-    if (!el) return
+    const root = carouselRef.current
+    if (!root) return
     scrollTargetRef.current = null
-    const pages = wm.windows.filter((w) => !w.minimized)
-    const index = pages.findIndex((w) => w.id === id)
-    const inline = index <= 0 ? 'start' : index === pages.length - 1 ? 'end' : 'center'
-    el.scrollIntoView?.({ behavior: 'instant', inline, block: 'nearest' })
-  }, [wm.windows, wm.focusedId, isDesktop])
+    alignCarouselPage(root, id)
+  }, [wm.focusedId, isDesktop])
+
+  useLayoutEffect(() => {
+    if (!isDesktop && contextMenu) {
+      setContextMenu(null)
+      contextTriggerRef.current?.focus({ preventScroll: true })
+    }
+  }, [isDesktop, contextMenu])
 
   // Mobile: the carousel is a horizontal scroll-snap strip (one window per
   // full-screen page). Swiping is the primary way to switch apps there, so an
@@ -374,34 +375,45 @@ export function DesktopShell({ announceStartup = false }: { announceStartup?: bo
       const page = document.getElementById(`window-${id}`)
       if (page && root.contains(page)) observer.observe(page)
     }
-    return () => observer.disconnect()
+    let width = root.clientWidth
+    const alignOnResize = () => {
+      const nextWidth = root.clientWidth
+      if (nextWidth === width) return
+      width = nextWidth
+      const activeId = focusedIdRef.current
+      if (activeId) alignCarouselPage(root, activeId)
+    }
+    window.addEventListener('resize', alignOnResize)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', alignOnResize)
+    }
   }, [mobileWindowIds, isDesktop, focusWindowInView, navigate, location.pathname])
 
-  // Permanent safe area: when the viewport shrinks, nudge any window that now
-  // falls outside the desktop back into view. Only out-of-bounds windows move,
-  // so user-placed windows that still fit are left untouched. rAF coalesces the
-  // burst of resize events into one pass.
-  useEffect(() => {
+  // Fit windows to the current desktop without overwriting their saved geometry.
+  useLayoutEffect(() => {
     if (!isDesktop) return
     let frame = 0
-    const reclamp = () => {
+    const measure = () => {
       frame = 0
-      const deskWidth = desktopRef.current?.clientWidth || window.innerWidth
-      const deskHeight = desktopRef.current?.clientHeight || window.innerHeight
-      windowsRef.current.forEach((w) => {
-        const pos = clampToDesktop(w.x, w.y, w.width, w.height, deskWidth, deskHeight)
-        if (pos.x !== w.x || pos.y !== w.y) moveWindow(w.id, pos.x, pos.y)
-      })
+      const desktop = desktopRef.current
+      if (!desktop) return
+      const width = desktop.clientWidth || window.innerWidth
+      const height = desktop.clientHeight || window.innerHeight
+      setDesktopSize((previous) =>
+        previous?.width === width && previous.height === height ? previous : { width, height },
+      )
     }
     const onResize = () => {
-      if (!frame) frame = requestAnimationFrame(reclamp)
+      if (!frame) frame = requestAnimationFrame(measure)
     }
+    measure()
     window.addEventListener('resize', onResize)
     return () => {
       window.removeEventListener('resize', onResize)
       if (frame) cancelAnimationFrame(frame)
     }
-  }, [isDesktop, moveWindow])
+  }, [isDesktop])
 
   /** Shareable path for a window; preserves the project id while on a project. */
   const pathFor = (id: string) =>
@@ -519,7 +531,7 @@ export function DesktopShell({ announceStartup = false }: { announceStartup?: bo
     <div className="flex h-dvh flex-col overflow-hidden bg-w95-desktop">
       {/*
         Desktop: icons + windows. On desktop, windows float (react-rnd, absolute)
-        over a column of icons. On mobile, icons collapse to a launcher row that
+        over a grid of icons. On mobile, icons collapse to a launcher row that
         stays pinned above a swipeable, full-screen carousel of windows (see
         below) — the Taskbar doubles as its app switcher.
       */}
@@ -528,122 +540,92 @@ export function DesktopShell({ announceStartup = false }: { announceStartup?: bo
         onContextMenu={handleDesktopContextMenu}
         onKeyDown={handleDesktopContextKey}
         className={clsx(
-          'relative flex-1',
+          'relative min-h-0 flex-1',
           isDesktop ? 'overflow-hidden' : 'flex flex-col overflow-hidden',
         )}
       >
+        <DesktopShortcuts
+          shortcuts={APPS.map((app) => ({
+            id: app.id,
+            label: t(titleKey(app.id)),
+            icon: app.icon,
+          }))}
+          desktopSize={isDesktop ? desktopSize : null}
+          selectedId={selectedIcon}
+          refreshing={refreshing}
+          onSelect={setSelectedIcon}
+          onOpen={(id) => {
+            const app = APPS.find((candidate) => candidate.id === id)
+            if (app) openApp(app)
+          }}
+        />
+
         <div
+          ref={carouselRef}
           className={clsx(
-            'gap-3',
-            // Desktop: bound the column to the desktop height (the area above the
-            // taskbar) so icons wrap into a new column instead of sliding under
-            // the taskbar as the viewport shrinks. `content-start` keeps wrapped
-            // columns packed to the left. Mobile: a shrink-0 launcher row so it
-            // never gets squeezed by the carousel below it.
             isDesktop
-              ? 'flex h-full flex-col flex-wrap content-start p-2'
-              : 'flex shrink-0 flex-row flex-wrap p-2',
-            // A one-frame blink on "Refresh" (F5 desktop redraw nod).
-            refreshing && 'opacity-0',
+              ? 'pointer-events-none absolute inset-0'
+              : 'win95-carousel flex min-h-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain',
+            !isDesktop && !prefersReducedMotion && 'snap-x snap-mandatory',
           )}
         >
-          {APPS.map((app) => (
-            <DesktopIcon
-              key={app.id}
-              label={t(titleKey(app.id))}
-              icon={<DesktopIconArt name={app.icon} size={32} />}
-              selected={selectedIcon === app.id}
-              // Desktop: single click selects, double click opens. Touch/mobile:
-              // a single tap opens and scrolls to the window.
-              onClick={() => {
-                if (isDesktop) {
-                  setSelectedIcon(app.id)
-                } else {
-                  openApp(app)
-                }
-              }}
-              onDoubleClick={() => openApp(app)}
-            />
-          ))}
-        </div>
+          {visibleWindows.map((w, i) => {
+            const isActive = wm.focusedId === w.id
+            const isFirst = i === 0
+            const isLast = i === visibleWindows.length - 1
+            const area = isDesktop ? desktopSize : null
+            const width = area ? Math.min(w.width, area.width - 2 * SAFE_MARGIN) : w.width
+            const height = area ? Math.min(w.height, area.height - 2 * SAFE_MARGIN) : w.height
+            const pos = area ? clampToDesktop(w.x, w.y, width, height, area.width, area.height) : w
 
-        {isDesktop ? (
-          visibleWindows.map((w) => (
-            <Window
-              key={w.id}
-              id={`window-surface-${w.id}`}
-              draggable
-              title={t(titleKey(w.id))}
-              icon={w.icon ? <PixelIcon name={w.icon} /> : undefined}
-              active={wm.focusedId === w.id}
-              x={w.x}
-              y={w.y}
-              width={w.width}
-              height={w.height}
-              zIndex={w.zIndex}
-              onFocus={() => focusWindow(w.id)}
-              onMinimize={() => hideWindow(w.id, 'minimize')}
-              onClose={() => hideWindow(w.id, 'close')}
-              onDragStop={(x, y) => wm.moveWindow(w.id, x, y)}
-              onResizeStop={(width, height, x, y) => wm.resizeWindow(w.id, width, height, x, y)}
-            >
-              <WindowBody id={w.id} selectedId={currentRoute.id} />
-            </Window>
-          ))
-        ) : (
-          <div
-            ref={carouselRef}
-            className={clsx(
-              'win95-carousel flex flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain',
-              !prefersReducedMotion && 'snap-x snap-mandatory',
-            )}
-          >
-            {visibleWindows.map((w, i) => {
-              const isActive = wm.focusedId === w.id
-              const isFirst = i === 0
-              const isLast = i === visibleWindows.length - 1
-              return (
-                <div
-                  key={w.id}
-                  id={`window-${w.id}`}
-                  inert={!isActive}
-                  className={clsx(
-                    'h-full shrink-0 py-2 motion-safe:transition-opacity motion-safe:duration-150',
-                    carouselPageSizeClasses(isFirst, isLast),
-                    !prefersReducedMotion && carouselPageSnapClass(isFirst, isLast),
-                    !prefersReducedMotion && 'snap-always',
-                    // Peeking (non-active) pages dim slightly and ignore
-                    // pointer input, so a stray tap on a sliver of the next
-                    // window can't hit a control there or steal the swipe.
-                    // No scale here on purpose — a transform on the
-                    // not-yet-active last/first page throws off scroll-snap's
-                    // own end-of-track math, leaving it short of its true
-                    // rest position by a few px.
-                    isActive ? 'opacity-100' : 'pointer-events-none opacity-70',
-                  )}
-                >
+            return (
+              <div
+                key={w.id}
+                id={`window-${w.id}`}
+                inert={!isDesktop && !isActive}
+                style={isDesktop ? { zIndex: w.zIndex } : undefined}
+                className={clsx(
+                  isDesktop ? 'absolute inset-0' : 'h-full shrink-0 py-2',
+                  !isDesktop && carouselPageSizeClasses(isFirst, isLast),
+                  !isDesktop && !prefersReducedMotion && carouselPageSnapClass(isFirst, isLast),
+                  !isDesktop && !prefersReducedMotion && 'snap-always',
+                  !isDesktop && !isActive && 'pointer-events-none opacity-70',
+                  !isDesktop && 'motion-safe:transition-opacity motion-safe:duration-150',
+                )}
+              >
+                <div className="relative h-full">
                   <Window
                     id={`window-surface-${w.id}`}
+                    draggable
+                    layout={isDesktop ? 'desktop' : 'mobile'}
                     title={t(titleKey(w.id))}
                     icon={w.icon ? <PixelIcon name={w.icon} /> : undefined}
                     active={isActive}
+                    x={pos.x}
+                    y={pos.y}
+                    width={width}
+                    height={height}
                     className="h-full"
                     onFocus={() => focusWindow(w.id)}
                     onMinimize={() => hideWindow(w.id, 'minimize')}
                     onClose={() => hideWindow(w.id, 'close')}
+                    onDragStop={(x, y) => wm.moveWindow(w.id, x, y)}
+                    onResizeStop={(nextWidth, nextHeight, x, y) =>
+                      wm.resizeWindow(w.id, nextWidth, nextHeight, x, y)
+                    }
                   >
                     <WindowBody id={w.id} selectedId={currentRoute.id} />
                   </Window>
                 </div>
-              )
-            })}
-          </div>
-        )}
+              </div>
+            )
+          })}
+        </div>
 
         {/* Routed content (e.g. the themed 404) renders over the desktop. */}
         <Outlet />
 
-        {contextMenu && (
+        {isDesktop && contextMenu && (
           <DesktopContextMenu
             x={contextMenu.x}
             y={contextMenu.y}
