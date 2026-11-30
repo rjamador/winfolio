@@ -101,6 +101,74 @@ describe('DesktopShell', () => {
     expect(screen.queryByRole('region', { name: 'Stack' })).not.toBeInTheDocument()
   })
 
+  it('moves selected shortcuts as a group only when every destination is available', async () => {
+    useDesktopViewport()
+    const user = userEvent.setup()
+    renderApp()
+    await screen.findByRole('region', { name: 'About' })
+    const launcher = within(screen.getByRole('main'))
+    const stack = launcher.getByRole('button', { name: 'Stack' })
+    const experience = launcher.getByRole('button', { name: 'Experience' })
+    const resume = launcher.getByRole('button', { name: 'Resume' })
+    await user.click(stack)
+    experience.focus()
+    await user.keyboard('{Control>} {/Control}')
+    expect(stack).toHaveAttribute('aria-pressed', 'true')
+    expect(experience).toHaveAttribute('aria-pressed', 'true')
+
+    const dragStack = (dx: number, dy: number) => {
+      fireEvent.pointerDown(stack, { button: 0, pointerId: 1, clientX: 20, clientY: 192 })
+      fireEvent.pointerMove(stack, { pointerId: 1, clientX: 20 + dx, clientY: 192 + dy })
+      fireEvent.pointerUp(stack, { pointerId: 1, clientX: 20 + dx, clientY: 192 + dy })
+    }
+
+    dragStack(0, 84)
+    expect(stack).toHaveStyle({ gridColumn: '1', gridRow: '3' })
+    expect(experience).toHaveStyle({ gridColumn: '1', gridRow: '4' })
+    expect(resume).toHaveStyle({ gridColumn: '1', gridRow: '5' })
+
+    dragStack(88, 0)
+    expect(stack).toHaveStyle({ gridColumn: '2', gridRow: '3' })
+    expect(experience).toHaveStyle({ gridColumn: '2', gridRow: '4' })
+
+    await user.keyboard('{Shift>}{ArrowDown}{/Shift}')
+    expect(stack).toHaveStyle({ gridColumn: '2', gridRow: '4' })
+    expect(experience).toHaveStyle({ gridColumn: '2', gridRow: '5' })
+  })
+
+  it('selects only the shortcuts inside a marquee dragged across the desktop', async () => {
+    useDesktopViewport()
+    renderApp()
+    await screen.findByRole('region', { name: 'About' })
+    const shortcuts = within(screen.getByRole('main'))
+    const stack = shortcuts.getByRole('button', { name: 'Stack' })
+    const experience = shortcuts.getByRole('button', { name: 'Experience' })
+    const resume = shortcuts.getByRole('button', { name: 'Resume' })
+    const layer = stack.parentElement
+    assert.isNotNull(layer)
+    vi.spyOn(layer, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 20, 900, 700))
+    vi.spyOn(stack, 'getBoundingClientRect').mockReturnValue(new DOMRect(18, 196, 64, 60))
+    vi.spyOn(experience, 'getBoundingClientRect').mockReturnValue(new DOMRect(18, 280, 64, 60))
+    vi.spyOn(resume, 'getBoundingClientRect').mockReturnValue(new DOMRect(18, 364, 64, 60))
+
+    fireEvent.pointerDown(layer, { button: 0, pointerId: 1, clientX: 95, clientY: 350 })
+    fireEvent.pointerMove(layer, { pointerId: 1, clientX: 13, clientY: 188 })
+    expect(layer.querySelector('.desktop-selection-box')).toHaveStyle({
+      left: '3px',
+      top: '168px',
+      width: '82px',
+      height: '162px',
+    })
+    expect(stack).toHaveAttribute('aria-pressed', 'true')
+    expect(experience).toHaveAttribute('aria-pressed', 'true')
+    expect(resume).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.pointerUp(layer, { pointerId: 1, clientX: 13, clientY: 188 })
+    expect(layer.querySelector('.desktop-selection-box')).not.toBeInTheDocument()
+    expect(stack).toHaveAttribute('aria-pressed', 'true')
+    expect(experience).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('keeps the active window, focused control, and icon placement when switching layouts', async () => {
     const setDesktop = mockResponsiveViewport()
     const user = userEvent.setup()
@@ -153,6 +221,17 @@ describe('DesktopShell', () => {
 
     fireEvent.contextMenu(screen.getByRole('main'))
     expect(screen.getByRole('menu', { name: 'Desktop' })).toBeInTheDocument()
+  })
+
+  it('suppresses the native context menu on the taskbar and its controls', async () => {
+    useDesktopViewport()
+    renderApp()
+    const taskbar = await screen.findByRole('contentinfo')
+    expect(fireEvent.contextMenu(taskbar)).toBe(false)
+    expect(fireEvent.contextMenu(within(taskbar).getByRole('button', { name: 'Start' }))).toBe(
+      false,
+    )
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
   it('opens the desktop context menu with Shift+F10 and restores focus on Escape', async () => {

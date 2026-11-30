@@ -1,6 +1,13 @@
 import { clsx } from 'clsx'
 import { Button95 } from './Button95'
 
+function suppressContextMenu(footer: HTMLElement | null) {
+  if (!footer) return
+  const preventDefault = (event: MouseEvent) => event.preventDefault()
+  footer.addEventListener('contextmenu', preventDefault)
+  return () => footer.removeEventListener('contextmenu', preventDefault)
+}
+
 type TaskbarProps = {
   /** Open-window buttons (or any taskbar items) rendered between Start and clock. */
   children?: React.ReactNode
@@ -39,7 +46,10 @@ export function Taskbar({
   clockLabel,
 }: TaskbarProps) {
   return (
-    <footer className="bevel-raised flex h-[var(--taskbar-height)] w-full items-center gap-1 bg-w95-bg px-0.5">
+    <footer
+      ref={suppressContextMenu}
+      className="bevel-raised flex h-[var(--taskbar-height)] w-full items-center gap-1 bg-w95-bg px-0.5"
+    >
       <Button95
         ref={startButtonRef}
         onClick={onStartClick}

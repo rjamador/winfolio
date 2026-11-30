@@ -252,7 +252,7 @@ export function DesktopShell({ announceStartup = false }: { announceStartup?: bo
   const prefersReducedMotion = usePrefersReducedMotion()
   useDesktopClickSound()
   const [startOpen, setStartOpen] = useState(false)
-  const [selectedIcon, setSelectedIcon] = useState<string | null>(null)
+  const [selectedIcons, setSelectedIcons] = useState<string[]>([])
   const [desktopSize, setDesktopSize] = useState<{ width: number; height: number } | null>(null)
   // Easter-egg UI state: shutdown flow, the date/time dialog, and the desktop
   // right-click menu position.
@@ -490,7 +490,7 @@ export function DesktopShell({ announceStartup = false }: { announceStartup?: bo
   }
 
   const refreshDesktop = () => {
-    setSelectedIcon(null)
+    setSelectedIcons([])
     if (prefersReducedMotion) return
     setRefreshing(true)
     window.setTimeout(() => setRefreshing(false), 120)
@@ -551,9 +551,9 @@ export function DesktopShell({ announceStartup = false }: { announceStartup?: bo
             icon: app.icon,
           }))}
           desktopSize={isDesktop ? desktopSize : null}
-          selectedId={selectedIcon}
+          selectedIds={selectedIcons}
           refreshing={refreshing}
-          onSelect={setSelectedIcon}
+          onSelect={setSelectedIcons}
           onOpen={(id) => {
             const app = APPS.find((candidate) => candidate.id === id)
             if (app) openApp(app)

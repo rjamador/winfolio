@@ -189,6 +189,12 @@ button.bevel-no-press:active {
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.6);
 }
 
+.desktop-selection-box {
+  border: 1px dotted var(--w95-light);
+  background: color-mix(in srgb, var(--w95-light) 14%, transparent);
+  box-shadow: 0 0 0 1px var(--w95-darkshadow);
+}
+
 /* --- List rows (menus) ------------------------------------------------------ */
 
 /* Shared hover treatment for selectable menu-style rows (Start menu, desktop

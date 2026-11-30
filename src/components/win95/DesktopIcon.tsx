@@ -11,6 +11,7 @@ const KEY_MOVES: Record<string, { x: number; y: number }> = {
 
 type DesktopIconProps = {
   label: string
+  shortcutId?: string
   icon: React.ReactNode
   /** Selects the icon on desktop or opens it in the mobile launcher. */
   onClick?: () => void
@@ -19,6 +20,8 @@ type DesktopIconProps = {
   placement?: {
     row: number
     column: number
+    selectForMove: () => void
+    toggleSelection: () => void
     drag: (x: number, y: number, commit: boolean) => void
     cancel: () => void
     nudge: (columns: number, rows: number) => void
@@ -28,6 +31,7 @@ type DesktopIconProps = {
 /** A desktop shortcut that opens with a double click or keyboard activation. */
 export function DesktopIcon({
   label,
+  shortcutId,
   icon,
   onClick,
   onDoubleClick,
@@ -60,7 +64,7 @@ export function DesktopIcon({
     if (!draggedRef.current) {
       if (Math.hypot(x, y) < DRAG_THRESHOLD) return
       draggedRef.current = true
-      onClick?.()
+      placement.selectForMove()
     }
     placement.drag(x, y, false)
   }
@@ -78,6 +82,7 @@ export function DesktopIcon({
   return (
     <button
       type="button"
+      data-shortcut-id={shortcutId}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
@@ -87,25 +92,35 @@ export function DesktopIcon({
         if (movable) event.preventDefault()
       }}
       onKeyDown={(event) => {
+        if (!placement) return
+        if (event.ctrlKey && event.key === ' ') {
+          event.preventDefault()
+          if (!event.repeat) placement.toggleSelection()
+          return
+        }
         const move = KEY_MOVES[event.key]
-        if (!placement || !event.shiftKey || !move) return
+        if (!event.shiftKey || !move) return
         event.preventDefault()
+        placement.selectForMove()
         placement.nudge(move.x, move.y)
-        onClick?.()
       }}
       onClick={(event) => {
         // A keyboard or assistive-technology click activates the shortcut.
-        if (event.detail === 0 && onDoubleClick) onDoubleClick()
-        else if (!draggedRef.current) onClick?.()
+        if (event.detail !== 0 && draggedRef.current) return
+        if (placement && (event.ctrlKey || event.metaKey)) placement.toggleSelection()
+        else if (event.detail === 0 && onDoubleClick) onDoubleClick()
+        else onClick?.()
       }}
-      onDoubleClick={() => {
-        if (!draggedRef.current) onDoubleClick?.()
+      onDoubleClick={(event) => {
+        if (!draggedRef.current && !event.ctrlKey && !event.metaKey) onDoubleClick?.()
       }}
       style={placement && { gridRow: placement.row, gridColumn: placement.column }}
       aria-label={label}
       aria-pressed={selected}
       aria-keyshortcuts={
-        movable ? 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown' : undefined
+        movable
+          ? 'Control+Space Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown'
+          : undefined
       }
       className={clsx(
         'focus-ring desktop-icon-legible flex w-16 flex-col items-center gap-1 p-1 text-center',
