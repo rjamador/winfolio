@@ -11,7 +11,12 @@ const pages = LOCALES.flatMap((locale) =>
   [...indexablePaths, ...utilityPaths].map((path) => pathForLocale(path, locale)),
 ).map((pathname) => ({
   pathname,
-  fileName: pathname.endsWith('/') ? `${pathname.slice(1)}index.html` : `${pathname.slice(1)}.html`,
+  fileName:
+    pathname === '/'
+      ? 'index.html'
+      : pathname === '/es'
+        ? 'es/index.html'
+        : `${pathname.slice(1)}.html`,
 }))
 const htmlPaths = new Set(pages.map(({ fileName }) => `/${fileName}`))
 

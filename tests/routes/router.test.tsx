@@ -87,4 +87,19 @@ describe('routing', () => {
     await user.click(back)
     await waitFor(() => expect(router.state.location.pathname).toBe('/es/projects'))
   })
+
+  it('exposes a route h1 and crawlable internal links in the rendered desktop DOM', async () => {
+    renderApp(['/'])
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Roberto Amador — Full-Stack Developer in Managua',
+      }),
+    ).toBeInTheDocument()
+    const links = screen.getAllByRole('link')
+    const hrefs = links.map((link) => link.getAttribute('href'))
+    expect(hrefs).toContain('/projects')
+    expect(hrefs).toContain('/experience')
+    expect(hrefs).toContain('/projects/oceanic-ui')
+  })
 })

@@ -17,6 +17,7 @@ import {
   Win95Loader,
   Window,
 } from '@/components/win95'
+import { AboutWindow } from '@/features/about'
 import { useDesktopClickSound } from '@/hooks/useDesktopClickSound'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
@@ -27,10 +28,10 @@ import { playSound } from '@/lib/sounds'
 import { useWindowManager, type WindowState } from '@/providers/windowManager'
 import { parseRoute, pathForLocale } from '@/routes/paths'
 import { useLocalizedNavigate } from '@/routes/useLocalizedNavigate'
-import { seoFor } from '@/seo'
+import { indexablePaths, seoFor } from '@/seo'
 
-// Feature window bodies are lazy-loaded so each ships as its own chunk.
-const AboutWindow = lazy(() => import('@/features/about').then((m) => ({ default: m.AboutWindow })))
+// Secondary feature window bodies are lazy-loaded; AboutWindow is eager so
+// the default landing route renders without an extra chunk waterfall.
 const ProjectsWindow = lazy(() =>
   import('@/features/projects').then((m) => ({ default: m.ProjectsWindow })),
 )
@@ -270,7 +271,8 @@ export function DesktopShell({ announceStartup = false }: { announceStartup?: bo
 
   const currentRoute = parseRoute(location.pathname)
   const otherLocale = currentRoute.locale === 'en' ? 'es' : 'en'
-  const readingUrl = seoFor(location.pathname).canonical ? `${location.pathname}?view=read` : null
+  const pageSeo = seoFor(location.pathname)
+  const readingUrl = pageSeo.canonical ? `${location.pathname}?view=read` : null
 
   // Stable actions + a ref to the latest windows, so effects can depend on just
   // these functions instead of the whole `wm` object (which changes identity on
@@ -544,6 +546,25 @@ export function DesktopShell({ announceStartup = false }: { announceStartup?: bo
           isDesktop ? 'overflow-hidden' : 'flex flex-col overflow-hidden',
         )}
       >
+        <h1 className="sr-only">{pageSeo.title}</h1>
+        <nav
+          aria-label={
+            currentRoute.locale === 'es' ? 'Secciones del portafolio' : 'Portfolio sections'
+          }
+          className="sr-only"
+        >
+          <ul>
+            {indexablePaths.map((path) => {
+              const href = pathForLocale(path, currentRoute.locale)
+              return (
+                <li key={path}>
+                  <Link to={href}>{seoFor(href).pageTitle}</Link>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+
         <DesktopShortcuts
           shortcuts={APPS.map((app) => ({
             id: app.id,

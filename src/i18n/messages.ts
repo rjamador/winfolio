@@ -89,6 +89,8 @@ const en = {
   'about.location': 'Location',
   'about.localTime': 'Local time',
   'about.downloadCv': 'Download CV',
+  'about.exploreHeading': 'Explore',
+  'about.featuredHeading': 'Featured projects',
 } as const
 
 export type MessageKey = keyof typeof en
@@ -179,6 +181,8 @@ const es: Record<MessageKey, string> = {
   'about.location': 'Ubicación',
   'about.localTime': 'Hora local',
   'about.downloadCv': 'Descargar CV',
+  'about.exploreHeading': 'Explorar',
+  'about.featuredHeading': 'Proyectos destacados',
 }
 
 export const messages: Record<'en' | 'es', Record<MessageKey, string>> = {

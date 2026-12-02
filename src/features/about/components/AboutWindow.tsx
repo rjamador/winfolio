@@ -1,10 +1,20 @@
 import { clsx } from 'clsx'
+import { Link, useInRouterContext } from 'react-router-dom'
 import { Button95, ExternalLink, Pill, PixelIcon } from '@/components/win95'
+import { FEATURED_PROJECT_IDS } from '@/features/projects/api/catalog'
 import { useClock } from '@/hooks/useClock'
 import { useT } from '@/i18n'
 import type { MessageKey } from '@/i18n/messages'
 import { PROFILE_LINKS, RESUME_DOWNLOAD_URL } from '@/lib/config'
+import { pathForLocale } from '@/routes/paths'
 import { useGithubUser } from '../hooks/useGithubUser'
+
+const EXPLORE_SECTIONS: [string, MessageKey][] = [
+  ['/projects', 'section.projects'],
+  ['/experience', 'section.experience'],
+  ['/stack', 'section.stack'],
+  ['/resume', 'section.resume'],
+]
 
 const SKILL_KEYS: MessageKey[] = [
   'about.skill.web',
@@ -22,6 +32,7 @@ const BIRTH_DATE = new Date(2003, 3, 9) // 9 April 2003
 /** About section — Roberto Amador's intro. (User-facing content.) */
 export function AboutWindow() {
   const { t, locale } = useT()
+  const inRouter = useInRouterContext()
   const { data: user, isPending, isError } = useGithubUser()
   const managuaTime = useClock({ timeZone: 'America/Managua' })
 
@@ -85,6 +96,41 @@ export function AboutWindow() {
           ))}
         </ul>
       </div>
+
+      {inRouter && (
+        <nav aria-label={t('about.exploreHeading')} className="flex flex-col gap-2">
+          <div>
+            <h3 className="mb-1 font-bold">{t('about.exploreHeading')}</h3>
+            <ul className="flex flex-wrap gap-x-3 gap-y-1">
+              {EXPLORE_SECTIONS.map(([path, key]) => (
+                <li key={path}>
+                  <Link
+                    to={pathForLocale(path, locale)}
+                    className="focus-ring text-w95-titlebar underline"
+                  >
+                    {t(key)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="mb-1 font-bold">{t('about.featuredHeading')}</h3>
+            <ul className="flex flex-wrap gap-x-3 gap-y-1">
+              {FEATURED_PROJECT_IDS.map((id) => (
+                <li key={id}>
+                  <Link
+                    to={pathForLocale(`/projects/${id}`, locale)}
+                    className="focus-ring text-w95-titlebar underline"
+                  >
+                    {id}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </nav>
+      )}
     </article>
   )
 }

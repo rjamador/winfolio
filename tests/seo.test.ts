@@ -30,8 +30,21 @@ describe('portfolio SEO', () => {
     },
   )
 
+  it('uses clean /es without a trailing slash for Spanish home canonical and hreflang', () => {
+    const document = new DOMParser().parseFromString(seoHead('/es'), 'text/html')
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+      'https://www.ramador.dev/es',
+    )
+    expect(document.querySelector('link[hreflang="es"]')?.getAttribute('href')).toBe(
+      'https://www.ramador.dev/es',
+    )
+    expect(document.querySelector('link[hreflang="en"]')?.getAttribute('href')).toBe(
+      'https://www.ramador.dev/',
+    )
+  })
+
   it('links to project pages from localized HTML before JavaScript runs', () => {
-    const homepage = new DOMParser().parseFromString(portfolioHtml(seoFor('/es/')), 'text/html')
+    const homepage = new DOMParser().parseFromString(portfolioHtml(seoFor('/es')), 'text/html')
     // Scoped to the page itself: the window chrome links to every section too.
     const page = homepage.querySelector('.portfolio-document')
     expect(homepage.querySelector('h1')?.textContent).toBe('Roberto Amador')

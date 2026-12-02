@@ -15,5 +15,6 @@ export function parseRoute(pathname: string) {
 
 export function pathForLocale(pathname: string, locale: Locale): string {
   const path = pathname.replace(/^\/es(?=\/|$)/, '') || '/'
-  return locale === 'es' ? `/es${path}` : path
+  if (locale === 'es') return path === '/' ? '/es' : `/es${path}`
+  return path
 }
