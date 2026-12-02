@@ -2,7 +2,7 @@
  * Generates the Open Graph / Twitter cards in `public/social/`.
  *
  * The card is a stylized screenshot of the Winfolio desktop: same navy
- * background, bevels, title-bar gradient, taskbar, pixel icons and W95FA type
+ * background, bevels, title-bar gradient, taskbar, pixel icons and Pixelify Sans
  * as the app — drawn at roughly twice the app's scale so the text survives a
  * feed thumbnail. Every asset is inlined as a data URI, so the HTML renders
  * identically from any directory.
@@ -18,6 +18,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { messages } from '../src/i18n/messages.ts'
 import { LOCALES } from '../src/routes/paths.ts'
 
@@ -48,7 +49,14 @@ const dataUri = (path: string, type: string) =>
 function card(locale: (typeof LOCALES)[number]) {
   const copy = messages[locale]
   const text = CARD_COPY[locale]
-  const font = dataUri('public/fonts/w95f.woff2', 'font/woff2')
+  const font = dataUri(
+    fileURLToPath(
+      import.meta.resolve(
+        '@fontsource-variable/pixelify-sans/files/pixelify-sans-latin-wght-normal.woff2',
+      ),
+    ),
+    'font/woff2',
+  )
   const clippy = dataUri('public/apple-touch-icon-256x256.png', 'image/png')
   const userIcon = dataUri('public/icons/user-16.png', 'image/png')
   const startIcon = dataUri('public/icons/grid-16.png', 'image/png')
@@ -64,7 +72,8 @@ function card(locale: (typeof LOCALES)[number]) {
 <meta charset="utf-8" />
 <style>
   @font-face {
-    font-family: "W95FA";
+    font-family: "Pixelify Sans Variable";
+    font-weight: 400 700;
     src: url("${font}") format("woff2");
   }
 
@@ -74,10 +83,9 @@ function card(locale: (typeof LOCALES)[number]) {
     width: ${WIDTH}px;
     height: ${HEIGHT}px;
     overflow: hidden;
-    font-family: "W95FA", Tahoma, sans-serif;
+    font-family: "Pixelify Sans Variable", Tahoma, sans-serif;
     color: #000;
     background: #000080;
-    -webkit-font-smoothing: none;
   }
 
   /* The signature bevels, at the card's doubled scale. */
